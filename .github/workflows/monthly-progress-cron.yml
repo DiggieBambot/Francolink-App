@@ -1,0 +1,19 @@
+name: Monthly progress email cron
+
+# Hourly trigger so each student gets the monthly progress email (with the
+# monthly level-check link) at ~10am in their own timezone on the 1st of the
+# month. The endpoint decides who is due and dedupes per month.
+on:
+  schedule:
+    - cron: "5 * 1-3 * *" # hourly, on days 1–3 of each month (UTC; covers every timezone's 1st)
+  workflow_dispatch: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger monthly progress send
+        run: |
+          curl -sS -X GET "https://app.francolink.net/api/cron/monthly-progress" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            --max-time 300 --fail-with-body
