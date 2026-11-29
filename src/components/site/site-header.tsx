@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { LeonLogo } from "./leon-logo";
 import Link from "next/link";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
@@ -29,14 +29,7 @@ export function SiteHeader() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-6 h-16 md:h-20">
           <Link href="/" className="flex items-center shrink-0">
-            <Image
-              src="/logo-new.webp"
-              alt="FrancoLink"
-              width={200}
-              height={44}
-              className="h-9 md:h-11 w-auto"
-              priority
-            />
+            <LeonLogo />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
