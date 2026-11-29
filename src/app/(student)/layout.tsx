@@ -69,7 +69,7 @@ export default async function StudentLayout({
       {/* Logo */}
       <div className="h-16 flex items-center px-5 border-b border-gray-100">
         <Link href="/dashboard" className="flex items-center group">
-          <LeonLogo size="md" className="group-hover:scale-[1.02] transition-transform" />
+          <LeonLogo size="md" language={activeLanguage} className="group-hover:scale-[1.02] transition-transform" />
         </Link>
       </div>
 
@@ -177,7 +177,7 @@ export default async function StudentLayout({
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <MobileSidebar>{sidebarContent}</MobileSidebar>
             <Link href="/dashboard" className="flex min-w-0 items-center">
-              <LeonLogo size="sm" />
+              <LeonLogo size="sm" language={activeLanguage} />
             </Link>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">

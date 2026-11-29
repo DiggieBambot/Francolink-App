@@ -10,6 +10,10 @@
 // On the website homepage the hero's big Léon sets <html data-leon-lang>; the
 // logo then drops its own timer and matches him, fading over the same 0.6 s
 // his skin takes to change colour.
+//
+// In the app, pass `language` (the student's learning language) and Léon
+// wears that one instead of cycling. Languages Léon has no colours for yet
+// keep the cycle.
 
 import { Fredoka } from "next/font/google";
 import { Leon, leonPalette } from "@/components/ai-tutor/leon";
@@ -29,6 +33,8 @@ const STYLES = `
 @media (prefers-reduced-motion:reduce){.fl-cycle{animation:none}}
 html[data-leon-lang] .fl-cycle{animation:none;opacity:0;transition:opacity .6s ease}
 html[data-leon-lang=fr] .fl-cycle-fr,html[data-leon-lang=es] .fl-cycle-es,html[data-leon-lang=en] .fl-cycle-en{opacity:1}
+[data-fl-lang] .fl-cycle{animation:none;opacity:0;transition:opacity .6s ease}
+[data-fl-lang=fr] .fl-cycle-fr,[data-fl-lang=es] .fl-cycle-es,[data-fl-lang=en] .fl-cycle-en{opacity:1}
 `;
 
 /**
@@ -46,6 +52,7 @@ export function LeonLogo({
   size = "lg",
   tone = "light",
   showText = true,
+  language,
   className = "",
 }: {
   size?: keyof typeof SIZES;
@@ -53,11 +60,19 @@ export function LeonLogo({
   tone?: "light" | "dark";
   /** Léon alone, for tight spaces. */
   showText?: boolean;
+  /** Wear this language's colours instead of cycling (fr, es or en). */
+  language?: string | null;
   className?: string;
 }) {
   const s = SIZES[size];
+  const fixed = language && (LANGS as readonly string[]).includes(language) ? language : undefined;
   return (
-    <span className={`inline-flex items-center gap-1.5 ${className}`} aria-label="FrancoLink" role="img">
+    <span
+      className={`inline-flex items-center gap-1.5 ${className}`}
+      aria-label="FrancoLink"
+      role="img"
+      data-fl-lang={fixed}
+    >
       <style>{STYLES}</style>
       <span className={`relative block shrink-0 ${s.leon}`} aria-hidden>
         {LANGS.map((lang) => (
