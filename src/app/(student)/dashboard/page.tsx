@@ -364,7 +364,7 @@ export default async function DashboardPage() {
           {/* Info */}
           <div className="flex-1 min-w-0">
             <p className="text-[11px] text-gray-400 font-medium uppercase tracking-wider">
-              {teachers.length > 1 ? "My Teachers" : "My Teacher"}
+              {teachers.length > 1 ? "My tutors" : "My tutor"}
             </p>
             <p className="font-heading font-bold text-primary truncate">
               {tutor.name || "Your Tutor"}
@@ -468,6 +468,14 @@ export default async function DashboardPage() {
             </div>
           ) : null}
 
+          <Link
+            href="/student/live-lessons"
+            className="flex items-center justify-between rounded-2xl border border-gray-100 bg-white px-5 py-3 text-sm font-semibold text-primary shadow-soft hover:bg-gray-50"
+          >
+            <span>Live lessons, all your tutors and how booking works</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+
           {/* Add another teacher with a class code */}
           <JoinTutorCode userId={user?.id} />
         </div>
@@ -479,10 +487,10 @@ export default async function DashboardPage() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-700">
-                No teacher assigned
+                No tutors yet
               </p>
               <p className="text-xs text-gray-400">
-                Find a tutor and book a live lesson, or join your teacher with a code
+                Find a tutor for live lessons, or join one you know with their class code
               </p>
             </div>
             <a

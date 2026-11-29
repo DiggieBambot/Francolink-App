@@ -88,7 +88,7 @@ export default async function JoinPage({ params }: PageProps) {
               Join {tutor.name || 'Your Tutor'}'s <br/>French Class
             </h1>
             <p className="text-primary-100 text-lg leading-relaxed">
-              Live sessions with your tutor, lessons set at your level, and daily practice in between.
+              Lessons and homework from your tutor, practice at your level in between — and live lessons with them whenever you're ready.
             </p>
           </div>
 
@@ -103,7 +103,7 @@ export default async function JoinPage({ params }: PageProps) {
               <div className="p-2 bg-white text-primary rounded-lg shadow-sm">
                 <Star className="w-5 h-5" />
               </div>
-              <span className="font-medium">Join live whiteboard sessions</span>
+              <span className="font-medium">Book live 1-to-1 lessons with them</span>
             </div>
             <div className="flex items-center gap-4 bg-white/10 p-4 rounded-xl backdrop-blur-sm border border-white/10">
               <div className="p-2 bg-white text-primary rounded-lg shadow-sm">
@@ -112,6 +112,14 @@ export default async function JoinPage({ params }: PageProps) {
               <span className="font-medium">Track your progress automatically</span>
             </div>
           </div>
+
+          {/* Joining is free; lessons are not. Saying so here is what stops a
+              student assuming an app plan (Premium/Premium+) covers classes. */}
+          <p className="mt-8 text-sm text-primary-100 leading-relaxed">
+            Joining is free. Live lessons with {tutor.name?.split(' ')[0] || 'your tutor'} are booked
+            separately, with a starter pack or a lesson plan — they aren&apos;t part of Premium or
+            Premium+, which cover the app and the AI tutor.
+          </p>
         </div>
       </div>
 

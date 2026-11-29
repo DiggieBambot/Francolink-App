@@ -23,6 +23,7 @@ const plans = [
       { text: "All levels (A1-C2)", included: false },
       { text: "AI conversation tutor", included: false },
       { text: "Offline mode", included: false },
+      { text: "Live tutor lessons (separate plan)", included: false },
     ],
   },
   {
@@ -33,12 +34,13 @@ const plans = [
     color: "#F97316", colorDark: "#C2410C", colorLight: "#FFF7ED",
     gradient: "linear-gradient(135deg,#C2410C,#9a3412)",
     features: [
-      { text: "Unlimited lessons", included: true },
+      { text: "Unlimited app lessons", included: true },
       { text: "All levels (A1-C2)", included: true },
       { text: "Advanced progress tracking", included: true },
       { text: "3 h of AI tutoring a month (15 min a day)", included: true },
       { text: "Offline mode", included: true },
       { text: "Priority support", included: true },
+      { text: "Live tutor lessons (separate plan)", included: false },
     ],
   },
   {
@@ -49,12 +51,13 @@ const plans = [
     color: "#A855F7", colorDark: "#7E22CE", colorLight: "#FAF5FF",
     gradient: "linear-gradient(135deg,#7E22CE,#581c87)",
     features: [
-      { text: "Unlimited lessons", included: true },
+      { text: "Unlimited app lessons", included: true },
       { text: "All levels (A1-C2)", included: true },
       { text: "Advanced progress tracking", included: true },
       { text: "10 h of AI tutoring a month (45 min a day)", included: true },
       { text: "Offline mode", included: true },
       { text: "Advanced pronunciation analysis", included: true },
+      { text: "Live tutor lessons (separate plan)", included: false },
     ],
   },
 ];

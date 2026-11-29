@@ -51,6 +51,7 @@ const PLANS: Plan[] = [
       ["All levels (A1–C2)", false],
       ["AI conversation tutor", false],
       ["Offline mode", false],
+      ["Live tutor lessons (separate plan)", false],
     ],
     cta: "Create a free account",
   },
@@ -62,12 +63,13 @@ const PLANS: Plan[] = [
     highlighted: true,
     badge: "Most popular",
     features: [
-      ["Unlimited lessons", true],
+      ["Unlimited app lessons", true],
       ["All levels (A1–C2)", true],
       ["Advanced progress tracking", true],
       ["3 h of AI tutoring a month (15 min a day)", true],
       ["Offline mode", true],
       ["Priority support", true],
+      ["Live tutor lessons (separate plan)", false],
     ],
     cta: "Go Premium",
   },
@@ -81,9 +83,9 @@ const PLANS: Plan[] = [
       ["Everything in Premium", true],
       ["10 h of AI tutoring a month (45 min a day)", true],
       ["Advanced pronunciation analysis", true],
-      ["Priority tutor matching", true],
       ["Offline mode", true],
       ["Priority support", true],
+      ["Live tutor lessons (separate plan)", false],
     ],
     cta: "Go Premium+",
   },
@@ -112,8 +114,8 @@ export default async function SitePricingPage() {
           </h1>
           <p className="mt-5 text-lg text-gray-600 max-w-2xl mx-auto">
             One subscription covers the whole app — lessons, games,
-            homework{aiTutorEnabled ? " and AI practice" : " and practice"}. Live lessons are billed separately by each tutor at the
-            rate shown on their profile.
+            homework{aiTutorEnabled ? " and AI practice" : " and practice"}. Live lessons with a tutor are a separate plan — a starter
+            pack or a weekly lesson plan, <a href="#live-lessons" className="font-semibold text-primary underline underline-offset-4">below</a>.
           </p>
         </div>
       </div>
@@ -216,7 +218,7 @@ export default async function SitePricingPage() {
         </div>
       </Section>
 
-      <Section tone="tint">
+      <Section tone="tint" id="live-lessons">
         <SectionHeading
           eyebrow="Live lessons"
           title="What does a tutor cost?"
