@@ -324,7 +324,7 @@ export function RecapPanel({
                     <Check className="w-4 h-4" />
                     {saved === 0 ? "Already in your review deck" : `Saved ${saved} to your review deck`}
                   </span>
-                  <Link href="/student/ai-tutor/review" className="font-semibold text-primary hover:underline">
+                  <Link href="/student/review" className="font-semibold text-primary hover:underline">
                     Review now
                   </Link>
                 </div>

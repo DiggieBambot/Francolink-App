@@ -889,7 +889,7 @@ export default function AITutorPage() {
 
             <div className="flex items-center gap-1.5 sm:gap-3">
               <Link
-                href="/student/ai-tutor/review"
+                href="/student/review"
                 className="flex items-center gap-1.5 p-2 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100"
                 title="Review deck"
               >

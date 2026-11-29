@@ -102,6 +102,13 @@ export default function LessonContent({
 
       // Update user's XP, streak, and lesson count if passed
       if (scorePercent >= 70) {
+        // The lesson's words join the review deck, first due tomorrow.
+        fetch("/api/review-deck/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lessonId: lesson.id }),
+        }).catch(() => {});
+
         const { data: userData } = await supabase
           .from("users")
           .select("total_xp")
