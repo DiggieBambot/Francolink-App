@@ -22,6 +22,8 @@ import { ContinueLearning } from "@/components/dashboard/continue-learning";
 import { DailyGoal } from "@/components/dashboard/daily-goal";
 import { CourseCard } from "@/components/dashboard/course-card";
 import { StreakCard } from "@/components/dashboard/streak-card";
+import { ReviewDeckCard } from "@/components/dashboard/review-deck-card";
+import { countDueCards } from "@/lib/review-deck/from-lessons";
 import { DailyLessonLimit } from "@/components/dashboard/daily-lesson-limit";
 import { JoinTutorCode } from "@/components/dashboard/join-tutor-code";
 import { findTutorUrl } from "@/lib/site/find-tutor";
@@ -154,6 +156,9 @@ export default async function DashboardPage() {
   const firstLessonTutor = needsFirstLesson
     ? teachers.find((t) => bookLinks.has(t.id)) || null
     : null;
+
+  // Best-effort: a missing table just hides the review banner.
+  const reviewsDue = user ? await countDueCards(supabase, user.id).catch(() => 0) : 0;
 
   const { data: completedLessons } = await supabase
     .from("lesson_progress")
@@ -574,6 +579,8 @@ export default async function DashboardPage() {
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Left Column — 2/3 */}
         <div className="lg:col-span-2 space-y-6">
+          <ReviewDeckCard due={reviewsDue} />
+
           {/* Continue Learning */}
           <ContinueLearning
           course={continueCourse}

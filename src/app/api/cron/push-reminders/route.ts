@@ -4,8 +4,10 @@
 // matches their chosen notification_time hour, so everyone gets one reminder a
 // day at roughly the time they picked, in their own timezone.
 //
-// Message priority: an active streak → "keep your streak alive"; otherwise a
-// generic practice nudge. Respects per-user notify_streak / notify_reminders.
+// Message priority: an active streak → "keep your streak alive" (mentioning
+// review-deck cards that are due); otherwise due reviews → "N words to
+// review"; otherwise a generic practice nudge. Respects per-user
+// notify_streak / notify_reminders.
 //
 // Query params:
 //   ?dry=1   — compute who is due and what they'd get; send nothing.
@@ -29,6 +31,21 @@ function authorized(req: Request): boolean {
     (!!process.env.CRON_SECRET && token === process.env.CRON_SECRET) ||
     (!!process.env.SUPABASE_SERVICE_ROLE_KEY && token === process.env.SUPABASE_SERVICE_ROLE_KEY)
   );
+}
+
+/** Review-deck cards due for a student; 0 if the deck is unavailable. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function reviewsDue(supabase: any, userId: string): Promise<number> {
+  try {
+    const { count } = await supabase
+      .from("ai_tutor_saved_phrases")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .lte("due_at", new Date().toISOString());
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** Current hour (0–23) in the given IANA timezone. Returns -1 on a bad zone. */
@@ -67,7 +84,7 @@ export async function GET(req: Request) {
     .in("id", ids);
   const byId = new Map((users || []).map((u) => [u.id, u]));
 
-  const due: { userId: string; title: string; body: string }[] = [];
+  const due: { userId: string; title: string; body: string; deeplink: string }[] = [];
   for (const sub of subs) {
     if (!sub.notify_reminders && !sub.notify_streak) continue;
     const u = byId.get(sub.user_id);
@@ -75,18 +92,29 @@ export async function GET(req: Request) {
     if (localHour(u?.timezone) !== targetHour) continue;
 
     const streak = u?.current_streak || 0;
+    const reviews = await reviewsDue(supabase, sub.user_id);
+    const words = `${reviews} ${reviews === 1 ? "word" : "words"}`;
     let title: string;
     let body: string;
+    let deeplink = "/dashboard";
     if (sub.notify_streak && streak > 0) {
       title = `🔥 ${streak}-day streak`;
-      body = `Keep your ${streak}-day streak alive — do a quick lesson today!`;
+      body =
+        reviews > 0
+          ? `Keep your ${streak}-day streak alive: ${words} are ready to review.`
+          : `Keep your ${streak}-day streak alive — do a quick lesson today!`;
+      if (reviews > 0) deeplink = "/student/review";
+    } else if (sub.notify_reminders && reviews > 0) {
+      title = `📚 ${words} to review`;
+      body = "Two minutes now, and they stick. Wait, and you'll be learning them again.";
+      deeplink = "/student/review";
     } else if (sub.notify_reminders) {
       title = "Time for French 🇫🇷";
       body = "A few minutes today keeps you moving. Tap to practice.";
     } else {
       continue; // streak pref on but no streak, and reminders off
     }
-    due.push({ userId: sub.user_id, title, body });
+    due.push({ userId: sub.user_id, title, body, deeplink });
   }
 
   if (dry) {
@@ -96,7 +124,7 @@ export async function GET(req: Request) {
   let sent = 0;
   await Promise.all(
     due.map(async (d) => {
-      const ok = await sendPush(d.userId, { title: d.title, body: d.body, deeplink: "/dashboard", tag: "daily-reminder" });
+      const ok = await sendPush(d.userId, { title: d.title, body: d.body, deeplink: d.deeplink, tag: "daily-reminder" });
       if (ok) sent++;
     })
   );

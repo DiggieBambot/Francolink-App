@@ -491,6 +491,14 @@ export default function LessonFlow({
       }
 
       if (scorePercent >= 70) {
+        // The lesson's words join the review deck, first due tomorrow.
+        // Fire-and-forget: the deck catches up on its own if this misses.
+        fetch("/api/review-deck/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lessonId: lesson.id }),
+        }).catch(() => {});
+
         // XP
         play("xp");
         const { data: userData } = await supabase
