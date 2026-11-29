@@ -65,10 +65,10 @@ export async function buildTutorContext(
       .maybeSingle(),
     supabase
       .from('lesson_progress')
-      .select('lesson_id, status, updated_at, lessons:lesson_id (title, content)')
+      .select('lesson_id, status, completed_at, lessons:lesson_id (title, content)')
       .eq('user_id', userId)
       .eq('status', 'COMPLETED')
-      .order('updated_at', { ascending: false })
+      .order('completed_at', { ascending: false, nullsFirst: false })
       .limit(MAX_RECENT_LESSONS),
     supabase
       .from('lesson_coverage')
