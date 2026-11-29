@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { Bell, LifeBuoy, Mail, MessageCircle } from "lucide-react";
 import { DiggieChatPanel } from "@/components/shared/diggie-chat-panel";
+import { SupportMessageForm } from "@/components/support/support-message-form";
 
 const SUPPORT_EMAIL = "support@francolink.net";
 
@@ -30,7 +31,7 @@ export function HelpSupport({
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <section
           aria-label="Chat with FrancoLink support"
           className="h-[70dvh] min-h-[28rem] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
@@ -40,7 +41,7 @@ export function HelpSupport({
 
         <aside className="space-y-4">
           <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 className="flex items-center gap-2 font-heading text-sm font-bold text-gray-900">
+            <h2 className="flex items-center gap-2 font-heading text-sm! font-bold text-gray-900">
               <MessageCircle className="w-4 h-4 text-primary" /> How this chat works
             </h2>
             <p className="mt-2 text-sm text-gray-600">
@@ -49,18 +50,16 @@ export function HelpSupport({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 className="flex items-center gap-2 font-heading text-sm font-bold text-gray-900">
-              <Mail className="w-4 h-4 text-primary" /> Prefer email?
-            </h2>
-            <p className="mt-2 text-sm text-gray-600">
-              Write to{" "}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary underline underline-offset-4">
-                {SUPPORT_EMAIL}
-              </a>
-              . We usually reply within a day.
-            </p>
-          </div>
+          <SupportMessageForm email={email} />
+
+          <p className="px-1 text-sm text-gray-600">
+            <Mail className="mr-1 inline h-4 w-4 text-primary" />
+            Or email{" "}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary underline underline-offset-4">
+              {SUPPORT_EMAIL}
+            </a>
+            .
+          </p>
 
           {notificationsHref && (
             <Link

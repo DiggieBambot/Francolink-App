@@ -2,9 +2,13 @@
 // Create a support ticket. Used by in-app "Contact support" today; the same
 // shape (with a `source`) will back the Digistack embed and live-map handoff.
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
+import { DEFAULT_FROM, getResend } from "@/lib/email/resend";
+
+const SUPPORT_INBOX = process.env.SUPPORT_INBOX || "support@francolink.net";
+const ADMIN_URL = "https://app.francolink.net/admin/support";
 
 function svc() {
   return createServiceClient(
@@ -52,6 +56,30 @@ export async function POST(req: NextRequest) {
     sender_id: user.id,
     sender_role: "requester",
     body: message,
+  });
+
+  // Email the team so a ticket is never only sitting in the admin inbox.
+  // Reply-To is the requester, so answering from Gmail reaches them directly.
+  // After the response, and never fails the request: the ticket is saved.
+  const requesterEmail = me?.email || user.email || null;
+  after(async () => {
+    try {
+      await getResend().emails.send({
+        from: DEFAULT_FROM,
+        to: SUPPORT_INBOX,
+        ...(requesterEmail ? { replyTo: requesterEmail } : {}),
+        subject: `[App] ${subject} — ${me?.name || requesterEmail || "a user"}`,
+        text: [
+          `From: ${me?.name || "—"} <${requesterEmail || "no email"}>`,
+          `Topic: ${subject}`,
+          `Ticket: ${ADMIN_URL}/${ticket.id}`,
+          "",
+          message,
+        ].join("\n"),
+      });
+    } catch (err) {
+      console.error("[support/tickets] email notification failed", err);
+    }
   });
 
   return NextResponse.json({ ok: true, ticketId: ticket.id });
