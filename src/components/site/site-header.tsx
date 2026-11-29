@@ -1,6 +1,6 @@
 "use client";
 
-import { LeonLogo } from "./leon-logo";
+import { LeonLogo } from "@/components/brand/leon-logo";
 import Link from "next/link";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";

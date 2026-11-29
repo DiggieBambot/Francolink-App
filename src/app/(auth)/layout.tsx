@@ -1,7 +1,7 @@
-import Image from "next/image";
 import { Logo } from "@/components/layout";
 import Link from "next/link";
 import { Shield, CheckCircle, Users } from "lucide-react";
+import { LeonLogo } from "@/components/brand/leon-logo";
 
 export default function AuthLayout({
   children,
@@ -24,7 +24,7 @@ export default function AuthLayout({
           {/* Logo */}
           <div>
             <Link href="/" className="flex items-center">
-              <Image src="/logo-new.webp" alt="Francolink" width={160} height={46} className="brightness-0 invert opacity-90" priority />
+              <LeonLogo size="md" tone="dark" />
             </Link>
           </div>
 
