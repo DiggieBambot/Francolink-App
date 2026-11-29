@@ -181,6 +181,15 @@ export function SpeakingHero({
   const step = useRef(0);
   const playRef = useRef<(l: Lang, g: Goal) => void>(() => {});
 
+  // The header logo's Léon follows this one: while the hero is on the page,
+  // it stops its own timed cycle and wears whichever language is playing here.
+  useEffect(() => {
+    document.documentElement.dataset.leonLang = lang;
+  }, [lang]);
+  useEffect(() => () => {
+    delete document.documentElement.dataset.leonLang;
+  }, []);
+
   // Léon takes about 40% of the orbit stage, so the rings always clear him.
   useEffect(() => {
     const el = stage.current;
