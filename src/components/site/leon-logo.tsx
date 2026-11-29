@@ -6,6 +6,10 @@
 // dot follows him. Three still Léons are stacked and faded with CSS only, so
 // there is no animation engine running in the header. Visitors who prefer
 // reduced motion see the French Léon only.
+//
+// On the homepage the hero's big Léon sets <html data-leon-lang>; the logo
+// then drops its own timer and matches him, fading over the same 0.6 s his
+// skin takes to change colour.
 
 import { Fredoka } from "next/font/google";
 import { Leon, leonPalette } from "@/components/ai-tutor/leon";
@@ -23,6 +27,8 @@ const STYLES = `
 @keyframes fl-cycle-b{0%,28%{opacity:0}33%,61%{opacity:1}66%,100%{opacity:0}}
 @keyframes fl-cycle-c{0%,61%{opacity:0}66%,95%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.fl-cycle{animation:none}}
+html[data-leon-lang] .fl-cycle{animation:none;opacity:0;transition:opacity .6s ease}
+html[data-leon-lang=fr] .fl-cycle-fr,html[data-leon-lang=es] .fl-cycle-es,html[data-leon-lang=en] .fl-cycle-en{opacity:1}
 `;
 
 export function LeonLogo({ className = "" }: { className?: string }) {
