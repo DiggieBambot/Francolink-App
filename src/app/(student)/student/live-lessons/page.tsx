@@ -34,7 +34,14 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { JoinTutorCode } from "@/components/dashboard/join-tutor-code";
 import { tutorBookingLinks } from "@/lib/booking/book-link";
-import { getPlans, getStarterPacks, hasActivePlan, hasEverSubscribed, hasUsedStarterPack } from "@/lib/credits/plans";
+import {
+  getPlans,
+  getStarterPacks,
+  hasActivePlan,
+  hasEverSubscribed,
+  hasUsedStarterPack,
+  WEEKS_PER_MONTH,
+} from "@/lib/credits/plans";
 import { creditBalance, formatCredits } from "@/lib/credits/ledger";
 import { findTutorUrl } from "@/lib/site/find-tutor";
 import { SITE_URL } from "@/lib/site/hosts";
@@ -152,7 +159,39 @@ export default async function LiveLessonsPage() {
   const selfStudy = SELF_STUDY_NAMES[me?.subscription_plan ?? "FREE"] ?? "Free";
   const hasLessons = planActive || balance > 0;
   const showPack = !usedPack && !everSubscribed;
-  const cheapestPack = packs[0] ?? null;
+  const cheapestPack = packs.reduce<(typeof packs)[number] | null>(
+    (best, p) => (!best || p.priceCents / p.lessons < best.priceCents / best.lessons ? p : best),
+    null
+  );
+
+  // Lead with the best real price for each plan, "starting at": the starter
+  // pack (when this student can still buy one) or the longest-term plan. Both
+  // are bookable today; the monthly price is shown alongside, never hidden.
+  const offers = plans.map((p) => {
+    const perLesson = p.prices
+      .filter((x) => x.buyable)
+      .map((x) => ({
+        termMonths: x.termMonths,
+        cents: Math.round(x.totalCents / (x.lessonsPerWeek * WEEKS_PER_MONTH * x.termMonths)),
+      }));
+    const bestPlan = perLesson.reduce<(typeof perLesson)[number] | null>(
+      (b, x) => (!b || x.cents < b.cents ? x : b),
+      null
+    );
+    // A plan's own tier is the most expensive tier it allows.
+    const tier = p.allowedTiers.includes("professional") ? "professional" : "community";
+    const pack = showPack ? packs.find((k) => k.tier === tier) ?? null : null;
+    const packEach = pack ? Math.round(pack.priceCents / pack.lessons) : null;
+    const startingAt = Math.min(
+      p.perLessonCents,
+      bestPlan?.cents ?? Infinity,
+      packEach ?? Infinity
+    );
+    return { plan: p, pack, packEach, bestPlan, startingAt };
+  });
+  const lowestCents = offers.length
+    ? Math.min(...offers.map((o) => o.startingAt).filter(Number.isFinite))
+    : null;
   const startHref = `/start?next=${encodeURIComponent(SELF)}`;
 
   return (
@@ -167,7 +206,8 @@ export default async function LiveLessonsPage() {
         </h1>
         <p className="mt-3 max-w-2xl text-white/85">
           One-to-one video lessons, 50 minutes (or 25), with any FrancoLink tutor you choose. Live
-          lessons are their own plan — separate from your app subscription.
+          lessons are their own plan — separate from your app subscription
+          {lowestCents !== null ? <>, starting at <strong className="text-white">{money(lowestCents)} a lesson</strong></> : null}.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           {hasLessons ? (
@@ -180,7 +220,9 @@ export default async function LiveLessonsPage() {
               href={startHref}
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-primary hover:bg-white/90"
             >
-              {showPack && cheapestPack ? `Start with ${cheapestPack.lessons} lessons` : "See lesson plans"}
+              {showPack && cheapestPack
+                ? `Start with ${cheapestPack.lessons} lessons for ${money(cheapestPack.priceCents, cheapestPack.currency)}`
+                : "See lesson plans"}
               <ArrowRight className="h-4 w-4" />
             </Link>
           )}
@@ -369,14 +411,41 @@ export default async function LiveLessonsPage() {
           </li>
         </ol>
 
-        {plans.length > 0 && (
+        {offers.length > 0 && (
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {plans.map((p) => (
+            {offers.map(({ plan: p, pack, packEach, bestPlan, startingAt }) => (
               <div key={p.planKey} className="rounded-xl bg-gray-50 p-4">
-                <p className="font-semibold text-gray-900">
-                  {p.name} <span className="font-normal text-gray-500">· from {money(p.perLessonCents)} a lesson</span>
-                </p>
+                <p className="font-semibold text-gray-900">{p.name}</p>
                 <p className="mt-1 text-sm text-gray-600">
+                  Starting at{" "}
+                  <span className="font-heading text-2xl font-extrabold text-primary">{money(startingAt)}</span>{" "}
+                  a lesson
+                </p>
+                <ul className="mt-3 space-y-1.5 text-sm text-gray-700">
+                  {pack && packEach !== null && (
+                    <li className="flex gap-2">
+                      <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600" />
+                      <span>
+                        <strong>Starter pack:</strong> {pack.lessons} lessons for{" "}
+                        {money(pack.priceCents, pack.currency)} ({money(packEach)} each), no subscription
+                      </span>
+                    </li>
+                  )}
+                  {bestPlan && bestPlan.cents < p.perLessonCents && (
+                    <li className="flex gap-2">
+                      <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600" />
+                      <span>
+                        <strong>{bestPlan.termMonths === 12 ? "Yearly" : `${bestPlan.termMonths}-month`} plan:</strong>{" "}
+                        {money(bestPlan.cents)} a lesson
+                      </span>
+                    </li>
+                  )}
+                  <li className="flex gap-2 text-gray-500">
+                    <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-gray-400" />
+                    <span>Month to month: {money(p.perLessonCents)} a lesson</span>
+                  </li>
+                </ul>
+                <p className="mt-3 text-xs text-gray-500">
                   {p.allowedTiers.includes("professional")
                     ? "Any tutor, including Professional tutors (credential-checked)."
                     : "Community tutors: fluent speakers who passed our live teaching demo."}
