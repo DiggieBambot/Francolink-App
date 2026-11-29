@@ -187,7 +187,7 @@ export default async function LiveLessonsPage() {
       bestPlan?.cents ?? Infinity,
       packEach ?? Infinity
     );
-    return { plan: p, pack, packEach, bestPlan, startingAt };
+    return { plan: p, startingAt };
   });
   const lowestCents = offers.length
     ? Math.min(...offers.map((o) => o.startingAt).filter(Number.isFinite))
@@ -221,7 +221,7 @@ export default async function LiveLessonsPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-primary hover:bg-white/90"
             >
               {showPack && cheapestPack
-                ? `Start with ${cheapestPack.lessons} lessons for ${money(cheapestPack.priceCents, cheapestPack.currency)}`
+                ? `Start with ${cheapestPack.lessons} lessons`
                 : "See lesson plans"}
               <ArrowRight className="h-4 w-4" />
             </Link>
@@ -397,7 +397,7 @@ export default async function LiveLessonsPage() {
             <p className="font-semibold text-gray-900">1. Get lessons</p>
             <p className="mt-1">
               {showPack && cheapestPack
-                ? `Try ${cheapestPack.lessons} lessons for ${money(cheapestPack.priceCents, cheapestPack.currency)}, no subscription — or pick a weekly plan.`
+                ? `Start with a ${cheapestPack.lessons}-lesson starter pack, no subscription — or pick a weekly plan.`
                 : "Pick a weekly lesson plan: lessons arrive every week and you choose the tutor."}
             </p>
           </li>
@@ -413,7 +413,7 @@ export default async function LiveLessonsPage() {
 
         {offers.length > 0 && (
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {offers.map(({ plan: p, pack, packEach, bestPlan, startingAt }) => (
+            {offers.map(({ plan: p, startingAt }) => (
               <div key={p.planKey} className="rounded-xl bg-gray-50 p-4">
                 <p className="font-semibold text-gray-900">{p.name}</p>
                 <p className="mt-1 text-sm text-gray-600">
@@ -421,30 +421,6 @@ export default async function LiveLessonsPage() {
                   <span className="font-heading text-2xl font-extrabold text-primary">{money(startingAt)}</span>{" "}
                   a lesson
                 </p>
-                <ul className="mt-3 space-y-1.5 text-sm text-gray-700">
-                  {pack && packEach !== null && (
-                    <li className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600" />
-                      <span>
-                        <strong>Starter pack:</strong> {pack.lessons} lessons for{" "}
-                        {money(pack.priceCents, pack.currency)} ({money(packEach)} each), no subscription
-                      </span>
-                    </li>
-                  )}
-                  {bestPlan && bestPlan.cents < p.perLessonCents && (
-                    <li className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600" />
-                      <span>
-                        <strong>{bestPlan.termMonths === 12 ? "Yearly" : `${bestPlan.termMonths}-month`} plan:</strong>{" "}
-                        {money(bestPlan.cents)} a lesson
-                      </span>
-                    </li>
-                  )}
-                  <li className="flex gap-2 text-gray-500">
-                    <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-gray-400" />
-                    <span>Month to month: {money(p.perLessonCents)} a lesson</span>
-                  </li>
-                </ul>
                 <p className="mt-3 text-xs text-gray-500">
                   {p.allowedTiers.includes("professional")
                     ? "Any tutor, including Professional tutors (credential-checked)."
