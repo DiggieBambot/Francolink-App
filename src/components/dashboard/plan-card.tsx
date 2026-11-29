@@ -23,7 +23,7 @@ export interface PlanPrices {
 
 const PERKS: Record<"premium" | "premium_plus", string[]> = {
   premium: [
-    "Unlimited lessons, all levels",
+    "Unlimited app lessons, all levels",
     "3 hours of AI tutoring a month",
     "Offline mode & priority support",
   ],
@@ -152,9 +152,17 @@ export function PlanCard({
             ))}
           </div>
 
+          <p className="mt-4 text-center text-xs text-gray-500">
+            App plans don&apos;t include lessons with a tutor.{" "}
+            <Link href="/student/live-lessons" className="font-semibold text-primary hover:underline">
+              Live lessons
+            </Link>{" "}
+            are a separate plan.
+          </p>
+
           <Link
             href="/pricing"
-            className="mt-4 block text-center text-xs font-semibold text-gray-400 transition hover:text-gray-600"
+            className="mt-2 block text-center text-xs font-semibold text-gray-400 transition hover:text-gray-600"
           >
             Compare all plans
           </Link>
