@@ -5,11 +5,11 @@
 // header. `?with=<userId>` opens that person's thread directly.
 
 import Link from "next/link";
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { MessagesApp } from "@/components/messages/messages-app";
+import { LeonLogo } from "@/components/brand/leon-logo";
 
 export const metadata = { title: "Messages | Francolink" };
 
@@ -41,7 +41,7 @@ export default async function MessagesPage({
         </Link>
         <div className="flex-1" />
         <Link href={isTutor ? "/tutor" : "/dashboard"} className="flex items-center">
-          <Image src="/logo-new.webp" alt="Francolink" width={132} height={24} priority />
+          <LeonLogo size="sm" />
         </Link>
       </header>
       <main className="flex-1 min-h-0 w-full max-w-5xl mx-auto md:p-4">

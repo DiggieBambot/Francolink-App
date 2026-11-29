@@ -17,9 +17,9 @@ import { CreditPill } from "@/components/student/credit-pill";
 import { UserMenu } from "@/components/shared/user-menu";
 import { MobileSidebar } from "@/components/shared/mobile-sidebar";
 import { LanguageSwitcher } from "@/components/student/language-switcher";
-import Image from "next/image";
 import Link from "next/link";
 import { Flame, Zap } from "lucide-react";
+import { LeonLogo } from "@/components/brand/leon-logo";
 
 export default async function StudentLayout({
   children,
@@ -69,7 +69,7 @@ export default async function StudentLayout({
       {/* Logo */}
       <div className="h-16 flex items-center px-5 border-b border-gray-100">
         <Link href="/dashboard" className="flex items-center group">
-          <Image src="/logo-new.webp" alt="Francolink" width={242} height={44} className="group-hover:scale-[1.02] transition-transform" priority />
+          <LeonLogo size="md" className="group-hover:scale-[1.02] transition-transform" />
         </Link>
       </div>
 
@@ -177,7 +177,7 @@ export default async function StudentLayout({
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <MobileSidebar>{sidebarContent}</MobileSidebar>
             <Link href="/dashboard" className="flex min-w-0 items-center">
-              <Image src="/logo-new.webp" alt="Francolink" width={176} height={32} priority className="h-auto w-[110px] sm:w-[176px]" />
+              <LeonLogo size="sm" />
             </Link>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
