@@ -22,6 +22,8 @@ import { ContinueLearning } from "@/components/dashboard/continue-learning";
 import { DailyGoal } from "@/components/dashboard/daily-goal";
 import { CourseCard } from "@/components/dashboard/course-card";
 import { StreakCard } from "@/components/dashboard/streak-card";
+import { MonthlyCheckinPopup } from "@/components/dashboard/monthly-checkin-popup";
+import { getMonthlyCheckin } from "@/lib/monthly-checkin/server";
 import { ReviewDeckCard } from "@/components/dashboard/review-deck-card";
 import { countDueCards } from "@/lib/review-deck/from-lessons";
 import { DailyLessonLimit } from "@/components/dashboard/daily-lesson-limit";
@@ -321,8 +323,12 @@ export default async function DashboardPage() {
     }
   }
 
+  // Monthly check-in: congratulations popup + the level-check to-do in the bell.
+  const checkin = user ? await getMonthlyCheckin(user.id) : null;
+
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
+      {checkin?.showPopup && <MonthlyCheckinPopup checkin={checkin} />}
       <TrackOnce event="dashboard_viewed" once="dashboard_viewed" />
 
       {/* Live and upcoming lessons, above everything.

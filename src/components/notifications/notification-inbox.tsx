@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, CheckCheck, PencilLine, MessageSquareText, Loader2 } from "lucide-react";
+import { Bell, CheckCheck, PencilLine, MessageSquareText, Loader2, ClipboardCheck } from "lucide-react";
+import { isTodoNotification } from "@/lib/monthly-checkin/constants";
 
 interface Notification {
   id: string;
@@ -18,6 +19,7 @@ function iconFor(type: string) {
   if (type === "homework_assigned") return PencilLine;
   if (type === "homework_reviewed") return MessageSquareText;
   if (type === "application_reply") return MessageSquareText;
+  if (isTodoNotification(type)) return ClipboardCheck;
   return Bell;
 }
 
@@ -49,7 +51,9 @@ export function NotificationInbox() {
   useEffect(() => { load(); }, []);
 
   async function markAllRead() {
-    setItems((prev) => prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() })));
+    setItems((prev) =>
+      prev.map((n) => (isTodoNotification(n.type) ? n : { ...n, read_at: n.read_at || new Date().toISOString() }))
+    );
     await fetch("/api/notifications/read", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -58,6 +62,7 @@ export function NotificationInbox() {
   }
 
   async function markRead(id: string) {
+    if (isTodoNotification(items.find((n) => n.id === id)?.type ?? "")) return;
     setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: n.read_at || new Date().toISOString() } : n)));
     await fetch("/api/notifications/read", {
       method: "POST",
@@ -67,6 +72,7 @@ export function NotificationInbox() {
   }
 
   const unread = items.filter((n) => !n.read_at).length;
+  const markable = items.some((n) => !n.read_at && !isTodoNotification(n.type));
 
   return (
     <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
@@ -77,7 +83,7 @@ export function NotificationInbox() {
             <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white">{unread}</span>
           ) : null}
         </h2>
-        {unread > 0 ? (
+        {markable ? (
           <button onClick={markAllRead} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
             <CheckCheck className="h-4 w-4" /> Mark all read
           </button>
@@ -104,7 +110,13 @@ export function NotificationInbox() {
                   {n.body ? <p className="text-sm text-gray-600 whitespace-pre-line">{n.body}</p> : null}
                   <p className="mt-0.5 text-xs text-gray-400">{timeAgo(n.created_at)}</p>
                 </div>
-                {!n.read_at ? <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-primary" /> : null}
+                {!n.read_at && isTodoNotification(n.type) ? (
+                  <span className="mt-0.5 flex-shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                    To do
+                  </span>
+                ) : !n.read_at ? (
+                  <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-primary" />
+                ) : null}
               </div>
             );
             return (

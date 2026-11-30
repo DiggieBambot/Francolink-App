@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isTodoNotification } from "@/lib/monthly-checkin/constants";
 
 interface Notification {
   id: string;
@@ -80,7 +81,11 @@ export function NotificationBell({ inboxHref = "/notifications" }: { inboxHref?:
   async function markRead(payload: { id: string } | { all: true }) {
     const now = new Date().toISOString();
     setItems((prev) =>
-      prev.map((n) => ("all" in payload || n.id === payload.id ? { ...n, read_at: n.read_at || now } : n))
+      prev.map((n) =>
+        ("all" in payload || n.id === payload.id) && !isTodoNotification(n.type)
+          ? { ...n, read_at: n.read_at || now }
+          : n
+      )
     );
     await fetch("/api/notifications/read", {
       method: "POST",
@@ -90,6 +95,7 @@ export function NotificationBell({ inboxHref = "/notifications" }: { inboxHref?:
   }
 
   const unread = items.filter((n) => !n.read_at).length;
+  const markable = items.some((n) => !n.read_at && !isTodoNotification(n.type));
   const recent = items.slice(0, 8);
 
   return (
@@ -113,7 +119,7 @@ export function NotificationBell({ inboxHref = "/notifications" }: { inboxHref?:
         <div className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-gray-200 bg-white shadow-xl z-50 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
             <p className="font-heading font-bold text-gray-900 text-sm">Notifications</p>
-            {unread > 0 && (
+            {markable && (
               <button
                 type="button"
                 onClick={() => markRead({ all: true })}
@@ -141,7 +147,7 @@ export function NotificationBell({ inboxHref = "/notifications" }: { inboxHref?:
                         type="button"
                         onClick={() => {
                           setExpanded(isOpen ? null : n.id);
-                          if (!n.read_at) markRead({ id: n.id });
+                          if (!n.read_at && !isTodoNotification(n.type)) markRead({ id: n.id });
                         }}
                         className={cn(
                           "flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-gray-50",
@@ -162,7 +168,13 @@ export function NotificationBell({ inboxHref = "/notifications" }: { inboxHref?:
                           )}
                           <p className="mt-0.5 text-xs text-gray-400">{timeAgo(n.created_at)}</p>
                         </div>
-                        {!n.read_at && <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-secondary" />}
+                        {!n.read_at && isTodoNotification(n.type) ? (
+                          <span className="mt-0.5 flex-shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                            To do
+                          </span>
+                        ) : (
+                          !n.read_at && <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-secondary" />
+                        )}
                       </button>
                       {isOpen && n.url && (
                         <Link
