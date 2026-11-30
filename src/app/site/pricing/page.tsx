@@ -58,8 +58,8 @@ const PLANS: Plan[] = [
   {
     name: "Premium",
     tagline: "Unlock everything",
-    monthly: "$7.99",
-    note: "or $5.00/mo billed yearly",
+    monthly: "$5.00",
+    note: "billed yearly at $59.99 (save 37%) · or $7.99 month to month",
     highlighted: true,
     badge: "Most popular",
     features: [
@@ -76,8 +76,8 @@ const PLANS: Plan[] = [
   {
     name: "Premium+",
     tagline: "The full experience",
-    monthly: "$14.99",
-    note: "or $10.00/mo billed yearly",
+    monthly: "$10.00",
+    note: "billed yearly at $119.99 (save 33%) · or $14.99 month to month",
     badge: "Best value",
     features: [
       ["Everything in Premium", true],

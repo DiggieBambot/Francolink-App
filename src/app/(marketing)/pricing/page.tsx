@@ -110,7 +110,7 @@ function useConfetti(canvasRef: React.RefObject<HTMLCanvasElement | null>, activ
 }
 
 export default function PricingPage() {
-  const [billing, setBilling] = useState<BillingPeriod>("monthly");
+  const [billing, setBilling] = useState<BillingPeriod>("yearly");
   const tutorEnabled = useAiTutorEnabled();
   const [confettiActive, setConfettiActive] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -169,12 +169,12 @@ export default function PricingPage() {
               Choose Your <span style={{color:"#F97316"}}>Journey</span>
             </h1>
             <p className="mb-8 text-base" style={{color:"rgba(255,255,255,0.65)"}}>
-              Join thousands mastering French and more. Cancel anytime.
+              Learn by speaking, from your first sentence. Cancel anytime.
             </p>
             {/* Billing toggle */}
             <div className="inline-flex p-1 rounded-2xl gap-1"
               style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.1)"}}>
-              {(["monthly","yearly"] as BillingPeriod[]).map(p => (
+              {(["yearly","monthly"] as BillingPeriod[]).map(p => (
                 <button key={p} onClick={() => setBilling(p)}
                   className="relative px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
                   style={billing===p
@@ -333,7 +333,7 @@ export default function PricingPage() {
         {/* Footer CTA */}
         <div className="py-12 text-center" style={{background:"linear-gradient(135deg,#0f2040,#1e3a5f)"}}>
           <h2 className="text-2xl font-black text-white mb-3">Ready to start?</h2>
-          <p className="mb-6 text-sm" style={{color:"rgba(255,255,255,0.6)"}}>Join thousands already on their language journey.</p>
+          <p className="mb-6 text-sm" style={{color:"rgba(255,255,255,0.6)"}}>Start free today. Upgrade when you want more.</p>
           <Link href="/learn"
             className="inline-block font-bold px-8 py-3 rounded-xl text-sm transition-all hover:opacity-90"
             style={{background:"#F97316",color:"#fff",boxShadow:"0 0 30px rgba(249,115,22,0.4)"}}>

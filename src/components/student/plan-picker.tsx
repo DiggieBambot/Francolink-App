@@ -58,7 +58,7 @@ export function PlanPicker({
     plans.find((p) => p.planKey === "professional")?.planKey ?? plans[0]?.planKey
   );
   const [perWeek, setPerWeek] = useState(2);
-  const [term, setTerm] = useState<1 | 3 | 12>(1);
+  const [term, setTerm] = useState<1 | 3 | 12>(3);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
