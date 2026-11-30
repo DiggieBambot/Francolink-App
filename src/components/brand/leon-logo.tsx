@@ -60,11 +60,29 @@ export function LeonLogo({
   tone?: "light" | "dark";
   /** Léon alone, for tight spaces. */
   showText?: boolean;
-  /** Wear this language's colours instead of cycling (fr, es or en). */
+  /** Wear this language's colours instead of cycling (fr, es, en or de). */
   language?: string | null;
   className?: string;
 }) {
   const s = SIZES[size];
+  // German Léon isn't in the header's colour cycle; a German learner just
+  // sees him, still, with a dot in his colour.
+  if (language === "de") {
+    return (
+      <span className={`inline-flex items-center gap-1.5 ${className}`} aria-label="FrancoLink" role="img">
+        <span className={`relative block shrink-0 ${s.leon}`} aria-hidden>
+          <Leon language="de" still background={false} size={s.px} className="h-full w-full" />
+        </span>
+        {showText && (
+          <span aria-hidden className={`${fredoka.className} ${s.text} leading-none tracking-tight whitespace-nowrap`}>
+            <span className={tone === "dark" ? "text-white" : "text-primary"}>franco</span>
+            <span className="text-[#F28C18]">link</span>
+            <span style={{ color: tone === "dark" ? leonPalette("de").light : leonPalette("de").body }}>.</span>
+          </span>
+        )}
+      </span>
+    );
+  }
   const fixed = language && (LANGS as readonly string[]).includes(language) ? language : undefined;
   return (
     <span

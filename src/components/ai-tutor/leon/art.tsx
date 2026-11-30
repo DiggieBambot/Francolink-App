@@ -85,6 +85,12 @@ export function LeonArt({
           <stop offset=".72" stopColor="#FFC400" />
           <stop offset=".72" stopColor="#C8102E" />
         </linearGradient>
+        <linearGradient id={`${uid}-de`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset=".333" stopColor="#111111" />
+          <stop offset=".333" stopColor="#DD0000" />
+          <stop offset=".667" stopColor="#DD0000" />
+          <stop offset=".667" stopColor="#FFCE00" />
+        </linearGradient>
         <clipPath id={`${uid}-bow`}>
           <path d="M43 73 L56 79.5 L43 86 Z M69 73 L56 79.5 L69 86 Z" />
         </clipPath>
@@ -141,6 +147,13 @@ export function LeonArt({
               <g stroke={INK} strokeWidth="1.2" strokeLinejoin="round">
                 <path fill={`url(#${uid}-fr)`} d="M31 70 C44 78 68 78 81 70 L82 78 C68 87 44 87 30 78 Z" />
                 <path fill={`url(#${uid}-fr)`} d="M58 80 L72 96 L58 96 L55 82 Z" />
+              </g>
+            )}
+            {outfit === "de" && (
+              // scarf in the German flag's black, red and gold bands
+              <g stroke={INK} strokeWidth="1.2" strokeLinejoin="round">
+                <path fill={`url(#${uid}-de)`} d="M31 70 C44 78 68 78 81 70 L82 78 C68 87 44 87 30 78 Z" />
+                <path fill={`url(#${uid}-de)`} d="M58 80 L72 96 L58 96 L55 82 Z" />
               </g>
             )}
             {outfit === "es" && (
