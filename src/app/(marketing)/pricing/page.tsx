@@ -29,7 +29,7 @@ const plans = [
   {
     key: "PREMIUM", name: "Premium", description: "Unlock everything",
     monthly: "$7.99", yearlyPerMonth: "$5.00",
-    originalMonthly: "$9.99", yearly: "$59.99", savings: "Save $36",
+    yearly: "$59.99", savings: "Save $36",
     badge: "Most Popular", highlighted: true,
     color: "#F97316", colorDark: "#C2410C", colorLight: "#FFF7ED",
     gradient: "linear-gradient(135deg,#C2410C,#9a3412)",
@@ -46,7 +46,7 @@ const plans = [
   {
     key: "PREMIUM_PLUS", name: "Premium+", description: "The full experience",
     monthly: "$14.99", yearlyPerMonth: "$10.00",
-    originalMonthly: "$19.99", yearly: "$119.99", savings: "Save $60",
+    yearly: "$119.99", savings: "Save $60",
     badge: "Best Value",
     color: "#A855F7", colorDark: "#7E22CE", colorLight: "#FAF5FF",
     gradient: "linear-gradient(135deg,#7E22CE,#581c87)",
@@ -245,9 +245,6 @@ export default function PricingPage() {
                       </div>
                       {plan.key !== "FREE" && (
                         <div className="flex items-center gap-2 mt-1">
-                          {plan.originalMonthly && !yearly && (
-                            <span className="text-xs text-gray-400 line-through">{plan.originalMonthly}/mo</span>
-                          )}
                           {yearly && plan.savings && (
                             <span className="text-xs font-bold px-2 py-0.5 rounded-full"
                               style={{background:"#DCFCE7",color:"#166534"}}>{plan.savings}/yr</span>

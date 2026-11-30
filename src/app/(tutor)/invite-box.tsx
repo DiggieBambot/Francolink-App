@@ -52,7 +52,7 @@ export function InviteBox({ inviteCode }: InviteBoxProps) {
       
       <div className="text-xs opacity-75 flex items-start gap-2 bg-black/20 p-3 rounded-lg">
         <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
-        <span>Commission applies to Student Premium ($9.99) & Premium+ ($19.99) plans.</span>
+        <span>Commission applies to Student Premium ($7.99/mo) & Premium+ ($14.99/mo) plans.</span>
       </div>
     </div>
   );
