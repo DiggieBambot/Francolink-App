@@ -8,7 +8,7 @@ import { currentUserId } from "../_auth";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  const userId = await currentUserId();
+  const userId = await currentUserId(req);
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   if (!isLangCode(body.lang)) return NextResponse.json({ error: "Unknown language" }, { status: 400 });
