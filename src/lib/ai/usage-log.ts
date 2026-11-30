@@ -1,7 +1,7 @@
 // src/lib/ai/usage-log.ts
 //
 // Records the cost of AI tutor calls that are not chat replies (voice,
-// microphone, tap-to-translate, recaps) in ai_usage_events. Chat replies keep
+// microphone, tap-to-translate, recaps, Léon's spoken review) in ai_usage_events. Chat replies keep
 // their own per-message accounting in ai_tutor_messages.
 //
 // Best-effort: a failed write is logged and swallowed. Accounting must never be
@@ -9,7 +9,7 @@
 
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 
-export type AiUsageFeature = "tts" | "transcribe" | "translate" | "recap";
+export type AiUsageFeature = "tts" | "transcribe" | "translate" | "recap" | "review";
 
 export interface AiUsageEvent {
   userId: string;

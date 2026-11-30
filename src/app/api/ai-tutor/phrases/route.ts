@@ -12,6 +12,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { schedule } from "@/lib/review-deck/schedule";
 
 const MAX_ITEMS = 30;
 
@@ -97,39 +98,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Couldn't save to your review deck" }, { status: 500 });
   }
   return NextResponse.json({ saved: data?.length ?? unique.length });
-}
-
-/**
- * SM-2, simplified to three buttons. "Again" brings the card back in ten
- * minutes and makes it harder; "good" grows the interval by the ease factor;
- * "easy" grows it faster and makes the card easier.
- */
-function schedule(
-  grade: "again" | "good" | "easy",
-  card: { interval_days: number; ease: number; reps: number }
-) {
-  const ease = Number(card.ease) || 2.5;
-  if (grade === "again") {
-    return {
-      interval_days: 0,
-      ease: Math.max(1.3, ease - 0.2),
-      reps: 0,
-      due_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-    };
-  }
-
-  const newEase = grade === "easy" ? Math.min(3.0, ease + 0.15) : ease;
-  let interval: number;
-  if (card.reps === 0) interval = grade === "easy" ? 3 : 1;
-  else if (card.reps === 1) interval = grade === "easy" ? 6 : 3;
-  else interval = Math.round(card.interval_days * newEase * (grade === "easy" ? 1.3 : 1));
-
-  return {
-    interval_days: interval,
-    ease: newEase,
-    reps: card.reps + 1,
-    due_at: new Date(Date.now() + interval * 24 * 3600 * 1000).toISOString(),
-  };
 }
 
 export async function PATCH(request: NextRequest) {
