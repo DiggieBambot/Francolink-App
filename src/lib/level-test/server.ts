@@ -3,6 +3,7 @@
 
 import { createServiceClient } from "@/lib/supabase/service";
 import { getQuestion } from "./bank";
+import { completeLevelCheckTodo } from "@/lib/monthly-checkin/todo";
 import {
   AVOID_LAST_ATTEMPTS, MONTHLY_COOLDOWN_DAYS, decideLevel, drawQuestionIds, scoreAttempt, toClientQuestion,
   type LevelChange, type ScoredQuestion,
@@ -157,6 +158,8 @@ export async function submitAttempt(userId: string, attemptId: string, answers: 
   if (error) throw new Error(error.message);
 
   await saveLevel(s, userId, lang, applied, score, kind);
+  // The monthly level-check to-do in the bell is done now.
+  await completeLevelCheckTodo(userId);
 
   return {
     kind, language: lang, score, total: ids.length, levelScores,

@@ -17,6 +17,7 @@ import { sendCampaignEmail } from "@/lib/email/send";
 import { unsubscribeUrl } from "@/lib/email/link-token";
 import { languageName } from "@/lib/email/campaigns/learning-tips";
 import { CAMPAIGN, render, type MonthlySignals } from "@/lib/email/campaigns/monthly-progress";
+import { getMonthlyCheckin } from "@/lib/monthly-checkin/server";
 import { MONTHLY_COOLDOWN_DAYS } from "@/lib/level-test/engine";
 
 export const maxDuration = 300;
@@ -170,6 +171,8 @@ export async function GET(req: Request) {
       const resendId = await sendCampaignEmail({ to: u.email, subject: m.subject, html: m.html, text: m.text, unsubscribeUrl: unsub });
       await s.from("email_campaign_sends").update({ resend_id: resendId }).eq("user_id", u.id).eq("campaign", CAMPAIGN).eq("step", step);
       sent++;
+      // Same moment in the app: the level-check to-do in the bell, with a push.
+      await getMonthlyCheckin(u.id);
     } catch (e) {
       failed++;
       // Release the claim so the next hourly run can retry.
