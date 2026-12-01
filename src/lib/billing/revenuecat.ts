@@ -21,6 +21,12 @@ import { createServiceClient } from "@/lib/supabase/service";
 
 /** The entitlement configured in RevenueCat that Premium products unlock. */
 export const PREMIUM_ENTITLEMENT = "premium";
+/**
+ * The entitlement Premium+ products unlock (more AI tutoring time). In
+ * RevenueCat, Premium+ products grant both entitlements; an active
+ * `premium_plus` wins.
+ */
+export const PREMIUM_PLUS_ENTITLEMENT = "premium_plus";
 
 const API = "https://api.revenuecat.com/v1";
 
@@ -46,6 +52,8 @@ interface RcSubscriber {
 
 export interface PlayState {
   active: boolean;
+  /** Which plan the active Play subscription is. */
+  plan: "PREMIUM" | "PREMIUM_PLUS";
   /** False once the customer has turned off auto-renew in Google Play. */
   willRenew: boolean;
   expiresAt: string | null;
@@ -65,21 +73,34 @@ export async function fetchPlayState(userId: string): Promise<PlayState | { erro
     cache: "no-store",
   });
   // RevenueCat creates unknown subscribers on GET, but treat 404 as "never bought".
-  if (res.status === 404) return { active: false, willRenew: false, expiresAt: null, productId: null };
+  if (res.status === 404) return { active: false, plan: "PREMIUM", willRenew: false, expiresAt: null, productId: null };
   if (!res.ok) return { error: `RevenueCat ${res.status}` };
 
   const { subscriber } = (await res.json()) as { subscriber: RcSubscriber };
-  const ent = subscriber.entitlements?.[PREMIUM_ENTITLEMENT];
-  if (!ent) return { active: false, willRenew: false, expiresAt: null, productId: null };
 
   // Access runs to the later of expiry and any billing grace period.
-  const until = [ent.expires_date, ent.grace_period_expires_date].filter(Boolean).map((d) => Date.parse(d!));
-  const expiresMs = until.length ? Math.max(...until) : null;
-  const active = expiresMs === null || expiresMs > Date.now();
+  const expiry = (e: RcEntitlement) => {
+    const until = [e.expires_date, e.grace_period_expires_date].filter(Boolean).map((d) => Date.parse(d!));
+    return until.length ? Math.max(...until) : null;
+  };
+  const isActive = (e: RcEntitlement | undefined) => {
+    if (!e) return false;
+    const ms = expiry(e);
+    return ms === null || ms > Date.now();
+  };
+  const plus = subscriber.entitlements?.[PREMIUM_PLUS_ENTITLEMENT];
+  const premium = subscriber.entitlements?.[PREMIUM_ENTITLEMENT];
+  const plan = isActive(plus) ? "PREMIUM_PLUS" : "PREMIUM";
+  const ent = isActive(plus) ? plus : premium ?? plus;
+  if (!ent) return { active: false, plan: "PREMIUM", willRenew: false, expiresAt: null, productId: null };
+
+  const expiresMs = expiry(ent);
+  const active = isActive(ent);
   const sub = subscriber.subscriptions?.[ent.product_identifier];
 
   return {
     active,
+    plan,
     willRenew: active && !!sub && !sub.unsubscribe_detected_at && !sub.refunded_at,
     expiresAt: expiresMs === null ? null : new Date(expiresMs).toISOString(),
     productId: ent.product_identifier,
@@ -113,7 +134,7 @@ export async function syncPlaySubscription(userId: string): Promise<SyncResult> 
     const { error: upErr } = await db
       .from("users")
       .update({
-        subscription_plan: "PREMIUM",
+        subscription_plan: state.plan,
         subscription_period: /year|annual/i.test(state.productId ?? "") ? "yearly" : "monthly",
         subscription_ends_at: state.expiresAt,
         subscription_source: "google_play",

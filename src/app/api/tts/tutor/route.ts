@@ -11,7 +11,7 @@
 // So: no cache, one upstream call, streamed straight back to the browser.
 
 import { NextRequest, after } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getRequestAuth } from "@/lib/supabase/request-auth";
 import { getOpenAIClient, getAIConfig } from "@/lib/ai/client";
 import { ttsCost } from "@/lib/ai/pricing";
 import { logAiUsage } from "@/lib/ai/usage-log";
@@ -54,8 +54,8 @@ export async function POST(request: NextRequest) {
   try {
     // Tutor speech is a paid feature; require a session even though the quota
     // itself is enforced on the chat route.
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    // Website (cookies) or the mobile app (bearer token): see lib/supabase/request-auth.
+    const { user, supabase } = await getRequestAuth(request);
     if (!user) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }

@@ -11,19 +11,19 @@
 // restricts every statement to them.
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getRequestAuth } from "@/lib/supabase/request-auth";
 import { schedule } from "@/lib/review-deck/schedule";
 
 const MAX_ITEMS = 30;
 
-async function requireUser() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+/** Website (cookies) or the mobile app (bearer token): see lib/supabase/request-auth. */
+async function requireUser(request: Request) {
+  const { user, supabase } = await getRequestAuth(request);
   return { supabase, user };
 }
 
 export async function GET(request: NextRequest) {
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await requireUser(request);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const dueOnly = request.nextUrl.searchParams.get("due") === "1";
@@ -59,7 +59,7 @@ interface SaveItem {
 }
 
 export async function POST(request: NextRequest) {
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await requireUser(request);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await requireUser(request);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id, grade } = await request.json();
@@ -130,7 +130,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await requireUser(request);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await request.json();

@@ -12,7 +12,7 @@
 // transcribing them. The prompt tells it to expect both.
 
 import { NextRequest, NextResponse, after } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getRequestAuth } from "@/lib/supabase/request-auth";
 import { getOpenAIClient, isAIUnavailableError, AI_UNAVAILABLE_MESSAGE } from "@/lib/ai/client";
 import { getTutorAccess } from "@/lib/ai/tutor-access";
 import { transcribeCost } from "@/lib/ai/pricing";
@@ -30,8 +30,8 @@ const LANGUAGE_NAMES: Record<string, string> = {
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    // Website (cookies) or the mobile app (bearer token): see lib/supabase/request-auth.
+    const { user, supabase } = await getRequestAuth(request);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
