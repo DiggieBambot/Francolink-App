@@ -42,6 +42,11 @@ export interface TutorAccess extends TutorTime {
   /** True when the plan (or privileged role) grants tutor access at all. */
   hasAccess: boolean;
   isPrivileged: boolean;
+  /**
+   * A free account using its one-time "Meet Léon" introduction (see
+   * freeIntroTime). Only the intro conversation is open to it.
+   */
+  trial: boolean;
   plan: PlanKey;
   role: string;
   learningLanguage: string;
@@ -61,6 +66,42 @@ function utcToday(): string {
 
 function utcMonthStart(): string {
   return new Date().toISOString().slice(0, 8) + '01';
+}
+
+/**
+ * Free "Meet Léon" introduction: one short getting-to-know-you conversation per
+ * account, so a free student can hear what tutoring with Léon is like.
+ * Opens once they have passed a lesson (real learners, not throwaway sign-ups),
+ * and only while today's site-wide quota of free intros isn't used up, so a
+ * spike of sign-ups can't run up the AI bill.
+ */
+export const FREE_INTRO_SECONDS = 180;
+/** Free students who may start (or continue) an intro per UTC day, site-wide. */
+export const FREE_INTRO_DAILY_STUDENTS = 200;
+
+/** Seconds of intro left for a free account, or null when it isn't eligible right now. */
+async function freeIntroTime(userId: string): Promise<{ used: number; remaining: number } | null> {
+  const svc = service();
+  const [{ data: passed }, { data: usage }] = await Promise.all([
+    svc.from('lesson_progress').select('id').eq('user_id', userId).eq('status', 'COMPLETED').limit(1),
+    svc.from('ai_tutor_time_usage').select('plan_seconds').eq('user_id', userId),
+  ]);
+  if (!passed?.length) return null;
+  const used = (usage ?? []).reduce((n: number, r: { plan_seconds: number }) => n + (r.plan_seconds ?? 0), 0);
+  if (used >= FREE_INTRO_SECONDS) return null;
+
+  // Site-wide daily quota: free students with tutoring time today (this one counts once).
+  const { data: today } = await svc.from('ai_tutor_time_usage').select('user_id').eq('day', utcToday());
+  const ids = [...new Set((today ?? []).map((r: { user_id: string }) => r.user_id))];
+  if (!ids.includes(userId) && ids.length) {
+    const { count } = await svc
+      .from('users')
+      .select('id', { count: 'exact', head: true })
+      .in('id', ids.slice(0, 1000))
+      .or('subscription_plan.is.null,subscription_plan.eq.FREE');
+    if ((count ?? 0) >= FREE_INTRO_DAILY_STUDENTS) return null;
+  }
+  return { used, remaining: FREE_INTRO_SECONDS - used };
 }
 
 /** Read the student's time usage. Missing tables (migration not run) read as zero. */
@@ -147,20 +188,37 @@ export async function getTutorAccess(
   const caps = config.limits[safePlan];
   // A plan grants access when it is paid *and* has nonzero caps, so an admin
   // can switch a tier off by setting its minutes to 0.
-  const hasAccess =
+  const paidAccess =
     isPrivileged || (isPaidPlan(safePlan) && caps.dailyMinutes > 0 && caps.monthlyMinutes > 0);
 
-  const time = await loadTime(
-    userId,
-    isPrivileged ? null : caps.dailyMinutes * 60,
-    isPrivileged ? null : caps.monthlyMinutes * 60
-  );
+  // Free accounts: the one-time introduction, when eligible.
+  const intro = !paidAccess && !isPaidPlan(safePlan) ? await freeIntroTime(userId) : null;
+  const trial = !!intro;
+  const hasAccess = paidAccess || trial;
+
+  const time: TutorTime = intro
+    ? {
+        dailyCapSeconds: FREE_INTRO_SECONDS,
+        monthlyCapSeconds: FREE_INTRO_SECONDS,
+        usedTodaySeconds: intro.used,
+        usedMonthSeconds: intro.used,
+        extraSeconds: 0,
+        planRemainingSeconds: intro.remaining,
+        remainingSeconds: intro.remaining,
+        limitScope: null,
+      }
+    : await loadTime(
+        userId,
+        isPrivileged ? null : caps.dailyMinutes * 60,
+        isPrivileged ? null : caps.monthlyMinutes * 60
+      );
 
   const base = {
     ...time,
     tutorEnabled: config.features.tutorEnabled,
     hasAccess,
     isPrivileged,
+    trial,
     plan: safePlan,
     role,
     learningLanguage: data.learning_language || 'fr',

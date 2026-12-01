@@ -8,7 +8,7 @@
 // students and capped in size.
 
 import { NextRequest, NextResponse, after } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getRequestAuth } from "@/lib/supabase/request-auth";
 import { getOpenAIClient, getAIConfig } from "@/lib/ai/client";
 import { getTutorAccess } from "@/lib/ai/tutor-access";
 import { costOf } from "@/lib/ai/pricing";
@@ -18,8 +18,8 @@ const MAX_TEXT = 700;
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    // Website (cookies) or the mobile app (bearer token): see lib/supabase/request-auth.
+    const { user, supabase } = await getRequestAuth(request);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

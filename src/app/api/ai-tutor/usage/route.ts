@@ -1,13 +1,13 @@
 // src/app/api/ai-tutor/usage/route.ts
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getRequestAuth } from "@/lib/supabase/request-auth";
 import { getTutorAccess } from "@/lib/ai/tutor-access";
 import { buildTutorContext } from "@/lib/ai/tutor-context";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    // Website (cookies) or the mobile app (bearer token): see lib/supabase/request-auth.
+    const { user, supabase } = await getRequestAuth(request);
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -44,6 +44,8 @@ export async function GET() {
 
     return NextResponse.json({
       hasAccess: access.hasAccess,
+      // Free account on its one-time "Meet Léon" introduction.
+      trial: access.trial,
       tutorEnabled: access.tutorEnabled,
       learningLanguage: access.learningLanguage,
       level: context.level,

@@ -1,7 +1,7 @@
 // src/app/api/ai-tutor/chat/route.ts
 import { NextRequest, NextResponse, after } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
+import { getRequestAuth } from "@/lib/supabase/request-auth";
 import { getOpenAIClient, getAIConfig, estimateTokens, isAIUnavailableError, AI_UNAVAILABLE_MESSAGE } from "@/lib/ai/client";
 import { costOf } from "@/lib/ai/pricing";
 import { getTutorAccess, recordTutorTime, secondsForTurn } from "@/lib/ai/tutor-access";
@@ -18,7 +18,7 @@ import {
   type ClassTopic,
   type ResumableLesson,
 } from "@/lib/ai/class-plan";
-import { findMission, missionBlock, missionCard, missionsForLevel, MISSIONS, type Mission } from "@/lib/ai/missions";
+import { findMission, INTRO_MISSION, introBlock, missionBlock, missionCard, missionsForLevel, MISSIONS, type Mission } from "@/lib/ai/missions";
 import {
   filterCorrections,
   looksEnglish,
@@ -223,8 +223,8 @@ async function recoverMeta(
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    // Website (cookies) or the mobile app (bearer token): see lib/supabase/request-auth.
+    const { user, supabase } = await getRequestAuth(request);
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -251,7 +251,11 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { messages, language, lessonId } = body;
+    const { messages, language } = body;
+    // A free account's one-time introduction: only the "Meet Léon" chat, no
+    // lessons or other scenes (see tutor-access `trial`).
+    const trial = access.trial;
+    const lessonId = trial ? null : body.lessonId;
     // "session" = the voice-first tutoring session: short, spoken replies.
     const spokenSession = body.mode === "session";
     // Opening a session: Professor Léon speaks first, with no student message.
@@ -271,7 +275,7 @@ export async function POST(request: NextRequest) {
     const correctionStyle = parseCorrectionStyle(body.correctionStyle);
     // A role-play mission in progress (for languages without prepared lessons,
     // or when the student picks one), with the objectives already met.
-    let mission: Mission | null = findMission(body.missionId);
+    let mission: Mission | null = trial ? INTRO_MISSION : findMission(body.missionId);
     const missionMet: number[] = Array.isArray(body.missionMet)
       ? body.missionMet.filter((n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < 3)
       : [];
@@ -332,7 +336,7 @@ export async function POST(request: NextRequest) {
     // A class follows the live-class curriculum: on opening, Léon offers a few
     // published live-tutor lessons; the student's pick is then taught section
     // by section. Text chat (not a session) keeps its open conversation.
-    const planClass = spokenSession && greeting && !lessonId && !conversation?.tutor_lesson_id;
+    const planClass = !trial && spokenSession && greeting && !lessonId && !conversation?.tutor_lesson_id;
     let offered: ClassTopic[] = [];
     let resumable: ResumableLesson | null = null;
     let firstClass = false;
@@ -398,7 +402,7 @@ export async function POST(request: NextRequest) {
 
     // The turn after a mission offer: did the student say which one?
     let missionStartsNow = !!mission && body.missionStart === true;
-    if (spokenSession && !silentTurn && !mission && !lessonId && !chosenLessonId && offeredMissionIds.length) {
+    if (!trial && spokenSession && !silentTurn && !mission && !lessonId && !chosenLessonId && offeredMissionIds.length) {
       const options = offeredMissionIds
         .map((id) => MISSIONS.find((m) => m.id === id))
         .filter((m): m is Mission => !!m)
@@ -418,7 +422,7 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Lesson mode ─────────────────────────────────────────────────────────
-    const activeLessonId = lessonId || chosenLessonId || conversation?.tutor_lesson_id || null;
+    const activeLessonId = trial ? null : lessonId || chosenLessonId || conversation?.tutor_lesson_id || null;
     // Picked this turn (tapped or said): the lesson starts now.
     const lessonStartsNow =
       !!activeLessonId && !!conversation && conversation.tutor_lesson_id !== activeLessonId;
@@ -548,7 +552,11 @@ When the student's sentence was correct, say so in a few words and be specific (
       '',
       lessonState ? lessonState.block : '',
       '',
-      mission && !lessonState ? missionBlock(mission, missionMet, targetLang, missionStartsNow) : '',
+      mission && !lessonState
+        ? mission.id === INTRO_MISSION.id
+          ? introBlock(missionMet, targetLang, studentLang, missionStartsNow, "Premium or Premium+")
+          : missionBlock(mission, missionMet, targetLang, missionStartsNow)
+        : '',
       '',
       prefsBlock(support, correctionStyle, targetLang, studentLang),
       '',

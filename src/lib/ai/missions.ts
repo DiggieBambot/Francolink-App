@@ -137,6 +137,22 @@ export const MISSIONS: Mission[] = [
   },
 ];
 
+/**
+ * "Meet Léon": the free introduction a new student gets (see tutor-access
+ * `trial`). Not a role-play: Léon is himself, gets to know the student, and
+ * encourages them like a good tutor at a first meeting. Not offered in the
+ * scene list; the chat route uses it for free-trial turns.
+ */
+export const INTRO_MISSION: Mission = {
+  id: "meet-leon",
+  title: "Meet Léon",
+  emoji: "🦎",
+  levels: ["A1", "C2"],
+  scene: "Léon is himself: Professor Léon, the student's new language tutor, meeting them for the first time.",
+  goal: "Get to know your new tutor and tell him about yourself.",
+  objectives: ["Tell Léon your name", "Say why you want to learn the language", "Tell Léon one thing you'd love to be able to do"],
+};
+
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 function levelIndex(level: string): number {
@@ -145,6 +161,7 @@ function levelIndex(level: string): number {
 }
 
 export function findMission(id: unknown): Mission | null {
+  if (id === INTRO_MISSION.id) return INTRO_MISSION;
   return typeof id === "string" ? MISSIONS.find((m) => m.id === id) ?? null : null;
 }
 
@@ -161,6 +178,28 @@ export function missionsForLevel(level: string, count = 3, seed = Date.now()): M
 /** The client-facing shape of a mission (no prompt-only fields). */
 export function missionCard(m: Mission) {
   return { id: m.id, title: m.title, emoji: m.emoji, goal: m.goal, objectives: m.objectives, level: m.levels[0] };
+}
+
+/**
+ * System-prompt block for the free "Meet Léon" introduction. `plans` is how
+ * the closing line names the paid plans (both the website and the app sell
+ * Premium and Premium+).
+ */
+export function introBlock(met: number[], targetLang: string, studentLang: string, startsNow: boolean, plans: string): string {
+  const next = INTRO_MISSION.objectives.findIndex((_, i) => !met.includes(i));
+  return [
+    `This is the student's free first conversation with you: a getting-to-know-you chat, like a tutor's first meeting with a new student. Be yourself (Professor Léon), warm and curious. Speak mostly ${studentLang}, with short, easy ${targetLang} phrases they can repeat (always followed by their meaning), so a beginner can follow.`,
+    `Find out, one question at a time:\n${INTRO_MISSION.objectives.map((o, i) => `${i + 1}. ${o} — ${met.includes(i) ? "DONE" : "not yet"}`).join("\n")}`,
+    `When the student has answered one of these, list its number in "objectivesMet". React to what they say: use their name, and connect their reason to what learning ${targetLang} will let them do.`,
+    next >= 0
+      ? `Ask about item ${next + 1} next, in one short question.`
+      : `All done: in three or four short sentences, encourage them sincerely about their reason and their goal, give one tiny tip they can use today, then say that this was their free introduction and that with ${plans} they can keep practising with you every day: real conversations, gentle corrections and more tutoring time. Never mention prices. End warmly.`,
+    startsNow
+      ? `Open the conversation: greet them with real enthusiasm, introduce yourself by your full name, Léon Chame (Professor Léon), their ${targetLang} tutor, in two short sentences, then ask their name (teach them how to say "My name is…" in ${targetLang}).`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /** System-prompt block for a mission in progress. */

@@ -51,7 +51,8 @@ export async function POST(request: Request) {
 
   // Extra hours top up a plan; they are no use without one.
   const access = await getTutorAccess(supabase, user.id);
-  if (!access?.hasAccess) {
+  // The free "Meet Léon" intro is not a plan: extra hours need Premium.
+  if (!access?.hasAccess || access.trial) {
     return NextResponse.json(
       { error: "Extra hours need a Premium plan.", needsPlan: true },
       { status: 403 }

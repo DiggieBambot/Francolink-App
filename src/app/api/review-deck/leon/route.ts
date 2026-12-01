@@ -48,12 +48,17 @@ export async function GET(request: NextRequest) {
   const { user, supabase } = await getRequestAuth(request);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const access = await getTutorAccess(supabase, user.id);
+  // A free account on its intro may only "Meet Léon": the review stays Premium.
+  const trial = !!access?.trial;
   return NextResponse.json({
-    allowed: !!access?.allowed,
-    code: access?.code ?? null,
-    reason: access?.reason ?? null,
-    remainingSeconds: access?.remainingSeconds ?? null,
+    allowed: !!access?.allowed && !trial,
+    code: trial ? "NO_ACCESS" : (access?.code ?? null),
+    reason: trial ? "Reviewing with Léon is part of Premium." : (access?.reason ?? null),
+    remainingSeconds: trial ? null : (access?.remainingSeconds ?? null),
     secondsPerCard: SECONDS_PER_CARD,
+    /** Free account with its one-time "Meet Léon" intro available. */
+    introAvailable: trial && !!access?.allowed,
+    introSeconds: trial ? (access?.remainingSeconds ?? null) : null,
   });
 }
 
@@ -63,7 +68,7 @@ export async function POST(request: NextRequest) {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const access = await getTutorAccess(supabase, user.id);
-    if (!access?.allowed) return denied(access);
+    if (!access?.allowed || access.trial) return denied(access?.trial ? { ...access, allowed: false, code: "NO_ACCESS", reason: "Reviewing with Léon is part of Premium." } : access);
 
     let cardId = "";
     let typed = "";
