@@ -61,12 +61,10 @@ async function ig<T>(
 ): Promise<T> {
   const url = new URL(`${GRAPH}/${API_VERSION}/${path.replace(/^\//, "")}`);
   for (const [k, v] of Object.entries(init?.query || {})) url.searchParams.set(k, v);
+  url.searchParams.set("access_token", token);
   const res = await fetch(url, {
     method: init?.method || "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-    },
+    headers: init?.body ? { "Content-Type": "application/json" } : {},
     body: init?.body ? JSON.stringify(init.body) : undefined,
     cache: "no-store",
   });
@@ -96,7 +94,10 @@ function sha256(s: string) {
  * tokens at least 24 h old; a refresh returns another 60 days).
  */
 export async function getInstagramToken(svc: SupabaseClient): Promise<string> {
-  const envToken = process.env.INSTAGRAM_ACCESS_TOKEN;
+  // Tolerate a pasted token with stray whitespace, newlines or wrapping quotes.
+  const envToken = (process.env.INSTAGRAM_ACCESS_TOKEN || "")
+    .replace(/\s+/g, "")
+    .replace(/^["']+|["']+$/g, "");
   if (!envToken) throw new Error("INSTAGRAM_ACCESS_TOKEN is not set");
   const seedHash = sha256(envToken);
 
