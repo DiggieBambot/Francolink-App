@@ -121,7 +121,7 @@ export async function acceptApplication(appId: string) {
         ? "Good news: a spot in TCF/TEF coaching has opened, and you're next on the waitlist."
         : "Thanks for applying. I'd be glad to work with you.",
       `The first step is a ${DIAGNOSTIC.minutes}-minute diagnostic session (${formatCad(DIAGNOSTIC.priceCents)} CAD). We test your speaking and writing in exam format, and you get an estimated NCLC level for each skill and a written plan. If you join a programme, the fee is credited.`,
-      "Pay with the link below, signed in with this email address. Then you'll fill in a short intake and pick a time that suits you.",
+      "Open the link below and sign in with this email address. No account yet? Create a free one with the same email; it takes a minute. After paying, you'll fill in a short intake and pick a time that suits you.",
     ],
     { href: payUrl(token), text: "Book my diagnostic" },
   );
@@ -211,7 +211,7 @@ export async function createPayment(raw: z.input<typeof PaymentInput>) {
       `Here's your link for ${label}: ${formatCad(input.amountCents)} CAD.${input.note ? ` ${input.note}` : ""}`,
       programOf(input.item) && !isPart2(input.item)
         ? "Your programme and your Premium+ access start as soon as it's paid."
-        : "Sign in with this email address to pay.",
+        : "Sign in (or create a free account) with this email address to pay.",
     ], { href: payUrl(token), text: "Pay now" });
   }
   done(input.studentId);

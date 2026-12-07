@@ -879,7 +879,8 @@ async function handleCoachingPaid(session: Stripe.Checkout.Session) {
     .select('application_id')
     .eq('id', pay.student_id)
     .maybeSingle();
-  if (student?.application_id) {
+  // A paid diagnostic is still "accepted"; a programme payment enrols.
+  if (program && student?.application_id) {
     await supabase
       .from('coaching_applications')
       .update({ status: 'enrolled' })
