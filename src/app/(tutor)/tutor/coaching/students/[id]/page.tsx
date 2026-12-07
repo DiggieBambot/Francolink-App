@@ -10,6 +10,7 @@ import { coachingSlots, getEntitlement } from "@/lib/coaching/booking";
 import { loadActivity, type Activity, type TimelineEvent } from "@/lib/coaching/file";
 import { DIAGNOSTIC, PROGRAMS, SKILLS, clockNow, formatCad, itemLabel, type PaymentItem, type ProgramKey } from "@/lib/coaching/programs";
 import { CoachingSlotPicker } from "@/components/coaching/slot-picker";
+import { LocalTime } from "@/components/coaching/local-time";
 import {
   CancelPaymentButton,
   NoteForm,
@@ -27,8 +28,6 @@ export const metadata = { title: "Coaching student | FrancoLink" };
 
 const fmt = (d: string | null | undefined) =>
   d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }) : "—";
-const fmtTime = (d: string) =>
-  new Date(d).toLocaleString("en-CA", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const ago = (d: string | null) => {
   if (!d) return "never";
   const days = Math.floor((Date.now() - new Date(d).getTime()) / 86_400_000);
@@ -154,7 +153,9 @@ export default async function CoachingStudentPage({ params }: { params: Promise<
             <h1 className="font-heading text-2xl font-extrabold text-primary">
               {s.name}
               <Badge tone="blue">{programLabel}</Badge>
-              <Badge tone={s.status === "active" ? "green" : s.status === "cancelled" ? "red" : "gray"}>{s.status}</Badge>
+              {s.status !== s.program && (
+                <Badge tone={s.status === "active" ? "green" : s.status === "cancelled" ? "red" : "gray"}>{s.status}</Badge>
+              )}
               {s.founding && <Badge tone="orange">Founding</Badge>}
             </h1>
             <p className="mt-1 text-sm text-gray-500">
@@ -186,7 +187,7 @@ export default async function CoachingStudentPage({ params }: { params: Promise<
           value={s.sessions_total ? `${ent.sessions.used} / ${s.sessions_total}` : ent.diagnostic.paid ? (ent.diagnostic.used ? "Diag. booked" : "Diag. to book") : "—"}
           sub={`${held} held${ent.sessions.waitingOnPart2 ? " · part 2 unpaid" : ""}`}
         />
-        <Fact label="Next session" value={upcoming[0] ? fmtTime(upcoming[0].starts_at) : "none booked"} sub={upcoming[0] ? `${upcoming[0].duration_minutes} min` : ent.next ? "can book" : ""} warn={!upcoming[0] && !!ent.next} />
+        <Fact label="Next session" value={upcoming[0] ? <LocalTime iso={upcoming[0].starts_at} short /> : "none booked"} sub={upcoming[0] ? `${upcoming[0].duration_minutes} min` : ent.next ? "can book" : ""} warn={!upcoming[0] && !!ent.next} />
         <Fact label="Premium+" value={grant ? `until ${fmt(grant.ends_at)}` : "off"} sub={activity?.plan ? `plan ${activity.plan}` : ""} />
         <Fact label="Intake" value={intake ? "done" : "missing"} sub={intake ? fmt(intake.submitted_at) : ent.diagnostic.paid || ent.sessions.allowed ? "prompted on their page" : "after payment"} warn={!intake && (ent.diagnostic.paid || ent.sessions.allowed > 0)} />
       </div>
@@ -227,7 +228,7 @@ export default async function CoachingStudentPage({ params }: { params: Promise<
               <ul className="mb-4 divide-y divide-gray-100 text-sm">
                 {upcoming.map((b) => (
                   <li key={b.id} className="flex items-center justify-between gap-3 py-2">
-                    <span className="font-semibold text-gray-800">{fmtTime(b.starts_at)} <span className="font-normal text-gray-500">· {b.duration_minutes === DIAGNOSTIC.minutes ? "Diagnostic" : "Session"}, {b.duration_minutes} min</span></span>
+                    <span className="font-semibold text-gray-800"><LocalTime iso={b.starts_at} short /> <span className="font-normal text-gray-500">· {b.duration_minutes === DIAGNOSTIC.minutes ? "Diagnostic" : "Session"}, {b.duration_minutes} min</span></span>
                     {b.room_session_id && <Link href={`/room/${b.room_session_id}`} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-white">Open room</Link>}
                   </li>
                 ))}
@@ -264,7 +265,7 @@ export default async function CoachingStudentPage({ params }: { params: Promise<
               <ul className="mt-4 divide-y divide-gray-100 border-t border-gray-100 text-sm">
                 {past.map((b) => (
                   <li key={b.id} className="flex justify-between gap-3 py-2 text-gray-600">
-                    <span>{fmtTime(b.starts_at)} · {b.duration_minutes} min</span>
+                    <span><LocalTime iso={b.starts_at} short /> · {b.duration_minutes} min</span>
                     <span className={b.status === "completed" ? "text-green-700" : "text-gray-400"}>{b.status.replaceAll("_", " ")}</span>
                   </li>
                 ))}
@@ -439,7 +440,7 @@ export default async function CoachingStudentPage({ params }: { params: Promise<
                 />
                 <Row k="Homework" v={`${activity.homeworkSubmitted} submitted, ${activity.homeworkReviewed} reviewed`} />
                 <Row k="Review deck" v={`${activity.reviewCards} cards added from lessons`} />
-                <Row k="Other live lessons" v={`${activity.otherLessonsDone} done${activity.otherLessonsNext ? ` · next ${fmtTime(activity.otherLessonsNext)}` : ""}`} />
+                <Row k="Other live lessons" v={`${activity.otherLessonsDone} done${activity.otherLessonsNext ? ` · next ${new Date(activity.otherLessonsNext).toISOString().slice(0, 10)}` : ""}`} />
               </dl>
             </Card>
           )}
@@ -484,11 +485,11 @@ function Badge({ children, tone }: { children: React.ReactNode; tone: "blue" | "
   return <span className={`ml-2 rounded px-2 py-0.5 align-middle text-xs font-bold uppercase ${t}`}>{children}</span>;
 }
 
-function Fact({ label, value, sub, warn }: { label: string; value: string; sub?: string; warn?: boolean }) {
+function Fact({ label, value, sub, warn }: { label: string; value: React.ReactNode; sub?: string; warn?: boolean }) {
   return (
     <div className={`rounded-2xl border bg-white p-3 shadow-sm ${warn ? "border-amber-300" : "border-gray-100"}`}>
       <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</div>
-      <div className="mt-1 truncate font-heading text-base font-extrabold text-primary" title={value}>{value}</div>
+      <div className="mt-1 truncate font-heading text-base font-extrabold text-primary" title={typeof value === "string" ? value : undefined}>{value}</div>
       {sub && <div className={`truncate text-xs ${warn ? "text-amber-700" : "text-gray-500"}`} title={sub}>{sub}</div>}
     </div>
   );

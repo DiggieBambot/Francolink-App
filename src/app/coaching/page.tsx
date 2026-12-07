@@ -7,13 +7,12 @@ import { CalendarDays, CheckCircle2, ClipboardList, Video } from "lucide-react";
 import { myCoaching } from "@/lib/coaching/student";
 import { getEntitlement } from "@/lib/coaching/booking";
 import { svc } from "@/lib/coaching/server";
+import { LocalTime } from "@/components/coaching/local-time";
 import { DIAGNOSTIC, PROGRAMS, SKILLS, clockNow, formatCad, itemLabel, type PaymentItem, type ProgramKey } from "@/lib/coaching/programs";
 
 export const metadata: Metadata = { title: "Your coaching | FrancoLink", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-CA", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 
 export default async function CoachingHome() {
   const { student } = await myCoaching("/coaching");
@@ -101,7 +100,7 @@ export default async function CoachingHome() {
             {upcoming.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
-                  <p className="font-semibold text-gray-800">{when(b.starts_at)}</p>
+                  <p className="font-semibold text-gray-800"><LocalTime iso={b.starts_at} withZone /></p>
                   <p className="text-sm text-gray-500">{b.duration_minutes === DIAGNOSTIC.minutes ? "Diagnostic" : "Coaching session"} · {b.duration_minutes} min</p>
                 </div>
                 {b.room_session_id && (
