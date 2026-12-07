@@ -326,6 +326,17 @@ export default async function DashboardPage() {
   // Monthly check-in: congratulations popup + the level-check to-do in the bell.
   const checkin = user ? await getMonthlyCheckin(user.id) : null;
 
+  // TCF/TEF coaching students get a way back to their coaching page.
+  const { data: coachingRow } = user
+    ? await svc
+        .from("coaching_students")
+        .select("id")
+        .eq("user_id", user.id)
+        .in("status", ["diagnostic", "active", "paused"])
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
       {checkin?.showPopup && <MonthlyCheckinPopup checkin={checkin} />}
@@ -337,6 +348,18 @@ export default async function DashboardPage() {
           Sessions" button pointed at a page querying the legacy tutor_sessions
           table by tutor_id, which for a student is empty by construction. */}
       <UpcomingClasses classes={upcomingClasses} role="student" />
+      {coachingRow && (
+        <Link
+          href="/coaching"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-secondary/30 bg-white px-5 py-4 shadow-sm hover:border-secondary"
+        >
+          <span>
+            <span className="block font-heading font-bold text-primary">Your TCF / TEF coaching</span>
+            <span className="text-sm text-gray-500">Book sessions, your intake and your progress</span>
+          </span>
+          <span className="text-sm font-bold text-secondary">Open →</span>
+        </Link>
+      )}
       {/* ============================================
           WELCOME HEADER
           ============================================ */}

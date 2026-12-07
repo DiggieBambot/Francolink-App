@@ -121,7 +121,7 @@ export async function acceptApplication(appId: string) {
         ? "Good news: a spot in TCF/TEF coaching has opened, and you're next on the waitlist."
         : "Thanks for applying. I'd be glad to work with you.",
       `The first step is a ${DIAGNOSTIC.minutes}-minute diagnostic session (${formatCad(DIAGNOSTIC.priceCents)} CAD). We test your speaking and writing in exam format, and you get an estimated NCLC level for each skill and a written plan. If you join a programme, the fee is credited.`,
-      "Pay with the link below, signed in with this email address, and I'll reply to schedule the session.",
+      "Pay with the link below, signed in with this email address. Then you'll fill in a short intake and pick a time that suits you.",
     ],
     { href: payUrl(token), text: "Book my diagnostic" },
   );

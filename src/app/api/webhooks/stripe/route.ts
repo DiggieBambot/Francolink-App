@@ -886,6 +886,49 @@ async function handleCoachingPaid(session: Stripe.Checkout.Session) {
       .eq('id', student.application_id);
   }
 
+  // Tell both sides. Best-effort: the payment is recorded either way.
+  try {
+    const { itemLabel, formatCad } = await import('@/lib/coaching/programs');
+    const { emailPerson, emailCoach } = await import('@/lib/coaching/email');
+    const { APP_URL } = await import('@/lib/email/shell');
+    const { data: who } = await supabase
+      .from('coaching_students')
+      .select('name, email')
+      .eq('id', pay.student_id)
+      .maybeSingle();
+    const { data: paid } = await supabase
+      .from('coaching_payments')
+      .select('amount_cents')
+      .eq('id', pay.id)
+      .maybeSingle();
+    const { count: intakes } = await supabase
+      .from('coaching_intakes')
+      .select('id', { count: 'exact', head: true })
+      .eq('student_id', pay.student_id);
+    const label = itemLabel(pay.item);
+    if (who) {
+      await emailPerson(
+        who.email,
+        who.name,
+        `Payment received: ${label}`,
+        [
+          `Thank you, your payment for ${label} went through.`,
+          intakes
+            ? 'Next, pick a time for your session from the coaching page.'
+            : 'Two quick steps next: fill in the short intake (about 5 minutes: past scores, the NCLC you need, your test date), then pick a time for your session.',
+        ],
+        { href: `${APP_URL}/coaching`, text: intakes ? 'Book my session' : 'Open my coaching page' },
+      );
+      await emailCoach(
+        `${who.name} paid: ${label}${paid ? ` (${formatCad(paid.amount_cents)})` : ''}`,
+        [`${who.name} paid for ${label}. They can now book from your Availability; you'll get the usual booking email when they do.`],
+        pay.student_id,
+      );
+    }
+  } catch (e) {
+    console.error('[webhook] coaching payment emails failed', pay.id, e);
+  }
+
   console.log('[webhook] coaching payment paid:', pay.id, pay.item);
 }
 
