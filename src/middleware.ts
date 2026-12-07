@@ -110,6 +110,8 @@ const SITE_ROUTES = [
   // The workbook's sales page. Lives on the website, not the app: it is
   // indexable, it is what ads point at, and buying does not need a session.
   "/francais-pas-a-pas",
+  // TCF / TEF exam coaching, sold by application. What coaching ads point at.
+  "/tcf-tef-coaching",
 ];
 
 function isSitePath(pathname: string): boolean {
@@ -188,6 +190,8 @@ const APP_ROUTES = [
   // Private lesson rates. Unlisted, but every link to it is sent to a paying
   // student, so a 404 here is a lost sale.
   "/private-rate",
+  // Coaching pay links (/coaching/pay/<token>), sent by the coach. Same rule.
+  "/coaching",
   "/how-it-works",
   "/get-started",
   "/space",
