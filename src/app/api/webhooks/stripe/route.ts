@@ -481,6 +481,16 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     return;
   }
 
+  // TCF/TEF coaching: a diagnostic, a programme, or half of one.
+  if (session.metadata?.kind === 'coaching') {
+    if (session.payment_status !== 'paid') {
+      console.log('[webhook] coaching checkout not yet paid:', session.id);
+      return;
+    }
+    await handleCoachingPaid(session);
+    return;
+  }
+
   // The workbook: a one-off digital sale, and the only checkout on the platform
   // that a guest can complete. Nothing was written before Stripe -- see
   // /api/checkout/workbook for why -- so this is where the order comes into
@@ -598,6 +608,16 @@ async function handleCheckoutExpired(session: Stripe.Checkout.Session) {
     await supabase
       .from('starter_pack_purchases')
       .update({ status: 'abandoned' })
+      .eq('stripe_checkout_session_id', session.id)
+      .eq('status', 'pending');
+    return;
+  }
+
+  // The pay link stays live: put the offer back so it can be paid again.
+  if (session.metadata?.kind === 'coaching') {
+    await supabase
+      .from('coaching_payments')
+      .update({ status: 'offered' })
       .eq('stripe_checkout_session_id', session.id)
       .eq('status', 'pending');
     return;
@@ -799,3 +819,73 @@ function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
   if (!sub) return null;
   return typeof sub === 'string' ? sub : sub.id;
 }
+
+/* ------------------------------------------------------------------ coaching */
+
+/**
+ * A coaching payment cleared. Marks the row paid (once: a retried delivery
+ * finds it already paid and stops), then:
+ *   diagnostic             the student holds the diagnostic; nothing else.
+ *   programme / part 1     starts the programme: dates, Premium+, follow-ups.
+ *   part 2                 nothing more to start; the row being paid is enough.
+ */
+async function handleCoachingPaid(session: Stripe.Checkout.Session) {
+  const paymentId = session.metadata?.coaching_payment_id || session.client_reference_id;
+  if (!paymentId) {
+    console.error('[webhook] coaching checkout without a payment id:', session.id);
+    return;
+  }
+
+  const { data: pay, error } = await supabase
+    .from('coaching_payments')
+    .update({
+      status: 'paid',
+      paid_at: new Date().toISOString(),
+      stripe_checkout_session_id: session.id,
+    })
+    .eq('id', paymentId)
+    .neq('status', 'paid')
+    .select('id, item, student_id')
+    .maybeSingle();
+
+  if (error) {
+    console.error('[webhook] coaching payment update failed', paymentId, error);
+    throw new Error(`coaching payment update failed: ${error.message}`);
+  }
+  if (!pay) {
+    console.log('[webhook] coaching payment already handled:', paymentId);
+    return;
+  }
+
+  const { programOf, isPart2 } = await import('@/lib/coaching/programs');
+  const { startProgram, ensureAutoTasks, connectToCoach, getSettings } = await import('@/lib/coaching/server');
+
+  // Link the account and the coach, so messages work from day one.
+  const userId = session.metadata?.supabase_user_id;
+  if (userId) {
+    await supabase.from('coaching_students').update({ user_id: userId }).eq('id', pay.student_id).is('user_id', null);
+    const settings = await getSettings(supabase);
+    if (settings.coach_user_id) await connectToCoach(supabase, settings.coach_user_id, userId);
+  }
+
+  const program = programOf(pay.item);
+  if (program && !isPart2(pay.item)) {
+    await startProgram(supabase, pay.student_id, program);
+  } else {
+    await ensureAutoTasks(supabase, pay.student_id);
+  }
+  const { data: student } = await supabase
+    .from('coaching_students')
+    .select('application_id')
+    .eq('id', pay.student_id)
+    .maybeSingle();
+  if (student?.application_id) {
+    await supabase
+      .from('coaching_applications')
+      .update({ status: 'enrolled' })
+      .eq('id', student.application_id);
+  }
+
+  console.log('[webhook] coaching payment paid:', pay.id, pay.item);
+}
+

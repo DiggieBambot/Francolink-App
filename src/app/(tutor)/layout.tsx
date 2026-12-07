@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { ActivityPinger } from "@/components/analytics/activity-pinger";
 import { AttributionCapture } from "@/components/analytics/attribution";
 import {
@@ -19,6 +20,14 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { DiggieChat } from "@/components/shared/diggie-chat";
 import { Flame } from "lucide-react";
 import { LeonLogo } from "@/components/brand/leon-logo";
+
+function serviceClient() {
+  return createServiceClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } },
+  );
+}
 
 export const metadata = {
   title: "Tutor Dashboard | Francolink",
@@ -52,7 +61,7 @@ export default async function TutorLayout({
   // A tutor here is one of two things, and the sidebar should say which.
   // Everyone can teach students they brought themselves; only an accepted
   // FrancoLink tutor gets a public listing, bookings and per-lesson pay.
-  const [{ data: flProfile }, { data: flApplication }] = await Promise.all([
+  const [{ data: flProfile }, { data: flApplication }, { data: coaching }] = await Promise.all([
     supabase
       .from("tutor_public_profiles")
       .select("approval_status, is_public, accepts_bookings")
@@ -65,7 +74,15 @@ export default async function TutorLayout({
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    // TCF/TEF coaching (20261208_coaching.sql). RLS hides the row from
+    // everyone, so ask with the service role; only the answer leaves here.
+    serviceClient()
+      .from("coaching_settings")
+      .select("coach_user_id")
+      .eq("id", 1)
+      .maybeSingle(),
   ]);
+  const isCoach = userData?.role === "ADMIN" || coaching?.coach_user_id === user.id;
 
   // Someone an admin has set up counts as a member even before they publish —
   // otherwise they'd have no way to reach the editor to finish their profile.
@@ -88,6 +105,7 @@ export default async function TutorLayout({
         { name: "Live Sessions", href: "/tutor/sessions", icon: "Video" },
         { name: "Homework", href: "/tutor/homework", icon: "PencilLine" },
         { name: "Schedule", href: "/tutor/schedule", icon: "Calendar" },
+        ...(isCoach ? [{ name: "Coaching", href: "/tutor/coaching", icon: "GraduationCap" }] : []),
       ],
     },
     // Public profile is always listed: the sidebar is a layout, which Next
