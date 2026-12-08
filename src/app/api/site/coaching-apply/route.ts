@@ -11,6 +11,7 @@ import { getPublicState, getSettings, svc } from "@/lib/coaching/server";
 import { sendTransactionalEmail, firstNameOf } from "@/lib/email/transactional";
 import { emailShell, escapeHtml } from "@/lib/email/shell";
 import { APP_URL } from "@/lib/site/hosts";
+import { metaContextFromRequest, sendMetaEvent } from "@/lib/meta/capi";
 
 export const runtime = "nodejs";
 
@@ -26,6 +27,7 @@ const Body = z.object({
   weak_spots: opt(1500),
   wants_premium: z.boolean().optional().default(false),
   source: opt(200),
+  meta_event_id: z.string().max(80).optional().default(""),
   // Honeypot.
   company: z.string().optional().default(""),
   form_token: z.string().optional().default(""),
@@ -51,6 +53,20 @@ export async function POST(request: Request) {
   const state = await getPublicState();
   const kind = state.open ? "application" : "waitlist";
   const db = svc();
+
+  // Counted for ads on every real submit, a repeat included: the browser pixel
+  // fires on the same submit, and the shared id keeps it to one Lead.
+  if (input.meta_event_id) {
+    await sendMetaEvent({
+      name: "Lead",
+      eventId: input.meta_event_id,
+      email,
+      browser: metaContextFromRequest(request),
+      sourceUrl: request.headers.get("referer") || undefined,
+      contentName: "tcf_coaching",
+      contentCategory: kind,
+    });
+  }
 
   const { error } = await db.from("coaching_applications").insert({
     kind,

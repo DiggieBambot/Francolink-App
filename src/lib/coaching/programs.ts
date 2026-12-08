@@ -102,3 +102,8 @@ export const SKILLS = [
   { key: "EE", fr: "Expression écrite", en: "Writing" },
 ] as const;
 export type SkillKey = (typeof SKILLS)[number]["key"];
+
+/** The current time, for server components (kept out of render bodies for the purity lint). */
+export function clockNow(): number {
+  return Date.now();
+}

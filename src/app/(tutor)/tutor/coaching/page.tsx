@@ -68,6 +68,8 @@ export default async function CoachingPage({ searchParams }: { searchParams: Pro
 
   const db = svc();
   const coachId = await coachUserId(coach, db);
+  // Students book from the coach's Availability; with no hours set they see no slots.
+  const { count: hourRules } = await db.from("tutor_availability").select("tutor_id", { count: "exact", head: true }).eq("tutor_id", coachId);
   const [settings, appsRes, studentsRes, tasksRes] = await Promise.all([
     getSettings(db),
     db
@@ -99,25 +101,29 @@ export default async function CoachingPage({ searchParams }: { searchParams: Pro
   // Sessions held so far, and Premium+ end, per student.
   const userIds = students.map((s) => s.user_id).filter(Boolean) as string[];
   const [sessionsRes, grantsRes] = await Promise.all([
-    userIds.length
+    students.length
       ? db
-          .from("session_participants")
-          .select("student_id, tutor_sessions!inner(status, tutor_id, scheduled_at)")
-          .in("student_id", userIds)
-          .eq("tutor_sessions.tutor_id", coachId)
+          .from("bookings")
+          .select("coaching_student_id, status, starts_at, ends_at")
+          .in("coaching_student_id", students.map((s) => s.id))
+          .in("status", ["confirmed", "completed"])
       : Promise.resolve({ data: [] as unknown[] }),
     userIds.length
       ? db.from("premium_grants").select("user_id, ends_at").eq("kind", "coaching").eq("status", "active").in("user_id", userIds)
       : Promise.resolve({ data: [] as unknown[] }),
   ]);
+  // Keyed by the student's account id, which is what the table looks up.
+  const uidOf = new Map(students.map((s) => [s.id, s.user_id as string | null]));
   const held = new Map<string, number>();
   const next = new Map<string, string>();
-  for (const r of (sessionsRes.data ?? []) as { student_id: string; tutor_sessions: { status: string; scheduled_at: string | null } }[]) {
-    if (r.tutor_sessions.status === "completed") held.set(r.student_id, (held.get(r.student_id) ?? 0) + 1);
-    const at = r.tutor_sessions.scheduled_at;
-    if (r.tutor_sessions.status === "scheduled" && at && new Date(at) > new Date()) {
-      const cur = next.get(r.student_id);
-      if (!cur || at < cur) next.set(r.student_id, at);
+  const nowIso = new Date().toISOString();
+  for (const r of (sessionsRes.data ?? []) as { coaching_student_id: string; status: string; starts_at: string; ends_at: string }[]) {
+    const uid = uidOf.get(r.coaching_student_id);
+    if (!uid) continue;
+    if (r.status === "completed") held.set(uid, (held.get(uid) ?? 0) + 1);
+    else if (r.ends_at > nowIso) {
+      const cur = next.get(uid);
+      if (!cur || r.starts_at < cur) next.set(uid, r.starts_at);
     }
   }
   const plusUntil = new Map(((grantsRes.data ?? []) as { user_id: string; ends_at: string }[]).map((g) => [g.user_id, g.ends_at]));
@@ -157,6 +163,13 @@ export default async function CoachingPage({ searchParams }: { searchParams: Pro
           View public page ↗
         </a>
       </div>
+
+      {!hourRules && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Students book their diagnostic and sessions from your weekly hours, and you haven&apos;t set any yet.{" "}
+          <Link href="/tutor/availability" className="font-semibold underline">Set your availability</Link>. You don&apos;t need a public tutor listing for coaching.
+        </div>
+      )}
 
       {migrationMissing && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
