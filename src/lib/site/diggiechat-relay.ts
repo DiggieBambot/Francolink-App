@@ -110,6 +110,8 @@ export async function deliverContactReply(
   }
 
   const firstName = firstNameOf(contact.name, contact.email);
+  // Only the team's replies quote the message. An automatic reply goes to an
+  // unverified address, so quoting would let anyone send their text through us.
   const quoted = contact.message.length > 300 ? `${contact.message.slice(0, 300)}…` : contact.message;
   const note =
     from === "assistant"
@@ -118,7 +120,7 @@ export async function deliverContactReply(
   const bodyHtml =
     `<p style="margin:0 0 16px 0;font-size:16px;">${escapeHtml(who)} replied to your message:</p>
      <div style="margin:0 0 16px 0;padding:16px;border-left:4px solid #f97316;background:#fff7ed;border-radius:6px;font-size:15px;white-space:pre-line;">${escapeHtml(reply)}</div>
-     <p style="margin:0 0 8px 0;font-size:13px;color:#64748b;">You wrote: “${escapeHtml(quoted)}”</p>
+     ${from === "team" ? `<p style="margin:0 0 8px 0;font-size:13px;color:#64748b;">You wrote: “${escapeHtml(quoted)}”</p>` : ""}
      <p style="margin:16px 0 0 0;font-size:14px;color:#475569;">${escapeHtml(note)}</p>`;
   const ctaHref = account ? `${APP_URL}/notifications` : `${APP_URL}/signup`;
 
@@ -126,7 +128,7 @@ export async function deliverContactReply(
     contact.email,
     "Re: your message to FrancoLink",
     emailShell({ firstName, bodyHtml, ctaHref, ctaText: account ? "Open FrancoLink" : "Try FrancoLink free" }),
-    `Hi ${firstName},\n\n${who} replied to your message:\n\n${reply}\n\nYou wrote: "${quoted}"\n\n${note}`
+    `Hi ${firstName},\n\n${who} replied to your message:\n\n${reply}\n\n${from === "team" ? `You wrote: "${quoted}"\n\n` : ""}${note}`
   );
 
   await db.from("contact_messages").update({ status: "replied" }).eq("id", contact.id);

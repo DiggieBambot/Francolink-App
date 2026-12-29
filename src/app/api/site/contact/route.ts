@@ -7,6 +7,7 @@
 import { NextResponse, after } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { classifyContact } from "@/lib/site/contact-spam";
 import { looksHuman } from "@/lib/site/form-token";
 import { DEFAULT_FROM, getResend } from "@/lib/email/resend";
 import { relayContactToDiggieChat } from "@/lib/site/diggiechat-relay";
@@ -53,6 +54,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  // Judged on what was typed, before the business fields are folded in.
+  const verdict = classifyContact(parsed);
+
   const businessLines = [
     parsed.organization && `Organisation: ${parsed.organization}`,
     parsed.learners && `Learners: ${parsed.learners}`,
@@ -73,6 +77,7 @@ export async function POST(request: Request) {
     topic: parsed.topic || null,
     message: parsed.message,
     source: "website",
+    status: verdict === "spam" ? "spam" : "new",
     user_agent: request.headers.get("user-agent")?.slice(0, 500) ?? null,
   }).select("id").single();
 
@@ -82,6 +87,13 @@ export async function POST(request: Request) {
       { error: "We couldn't save your message. Please email us directly." },
       { status: 500 }
     );
+  }
+
+  // Kept in Admin → Support as spam in case it's a mistake, but nobody is
+  // emailed. Same 200 as a real message so the bot learns nothing.
+  if (verdict === "spam") {
+    console.log("[site/contact] marked as spam:", saved?.id);
+    return NextResponse.json({ ok: true });
   }
 
   try {
@@ -103,8 +115,9 @@ export async function POST(request: Request) {
   }
 
   // Let DiggieChat answer it and put it in the DiggieChat inbox. After the
-  // response so the visitor never waits on the bot.
-  if (saved) {
+  // response so the visitor never waits on the bot. Messages with outside links
+  // wait for a person: an automatic reply is how spammers reach strangers.
+  if (saved && verdict === "allow") {
     after(() =>
       relayContactToDiggieChat({
         id: saved.id,
