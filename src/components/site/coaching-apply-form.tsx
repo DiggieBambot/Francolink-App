@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { useFormToken } from "@/hooks/use-form-token";
+import { metaTrack } from "@/components/analytics/meta-pixel";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -39,6 +40,8 @@ export function CoachingApplyForm({ open, spotsLeft, waiting, nextIntakeOn, next
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) || "");
     const wantsPremium = !open && f.get("wants_premium") === "on";
+    // Shared with the server's Conversions API call so Meta counts one Lead.
+    const metaEventId = `lead_${crypto.randomUUID()}`;
     try {
       const res = await fetch("/api/site/coaching-apply", {
         method: "POST",
@@ -55,11 +58,14 @@ export function CoachingApplyForm({ open, spotsLeft, waiting, nextIntakeOn, next
           source: typeof window !== "undefined" ? window.location.search.slice(1, 200) : "",
           company: get("company"),
           form_token: formToken,
+          meta_event_id: metaEventId,
         }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || "Something went wrong.");
-      setResult({ kind: body.kind || (open ? "application" : "waitlist"), already: body.already, premium: wantsPremium });
+      const kind = body.kind || (open ? "application" : "waitlist");
+      metaTrack("Lead", { content_name: "tcf_coaching", content_category: kind }, metaEventId);
+      setResult({ kind, already: body.already, premium: wantsPremium });
       setStatus("sent");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");

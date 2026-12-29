@@ -3,6 +3,7 @@
 // email the coach offered it to.
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { svc } from "@/lib/coaching/server";
@@ -70,7 +71,12 @@ export default async function CoachingPayPage({ params }: { params: Promise<{ to
         </ul>
         <div className="mt-6">
           {pay.status === "paid" ? (
-            <p className="font-semibold text-green-700">Paid. Thank you! Your coach will be in touch to schedule.</p>
+            <div>
+              <p className="font-semibold text-green-700">Paid. Thank you!</p>
+              <Link href="/coaching" className="mt-3 inline-block rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-primary-800">
+                Next: intake and booking →
+              </Link>
+            </div>
           ) : (
             <CoachingPayButton token={token} />
           )}

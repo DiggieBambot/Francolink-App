@@ -168,14 +168,24 @@ export async function POST(request: Request) {
   // hour late that their afternoon is free is the worse outcome of the two.
   // Awaited rather than fired off: on serverless the response ending can kill
   // work still in flight.
-  const refundLine = booking.paid_with === "credit" ? "lesson is back in your balance" : "refund is on its way to your card";
+  const coaching = booking.paid_with === "coaching";
+  const refundLine =
+    booking.paid_with === "credit"
+      ? "lesson is back in your balance"
+      : coaching
+        ? "session is back in your programme, so you can book another time"
+        : "refund is on its way to your card";
   await notifyBookingCancelled(booking.id, user.id, {
     student: refundable
       ? `Your ${refundLine}.`
       : `This was inside the ${FREE_CANCELLATION_HOURS}-hour window, so the lesson still counts.`,
     // A tutor cancelling always refunds the student, so `refundable` alone
     // can't explain the tutor's pay — the three cases are genuinely different.
-    tutor: isTutor
+    tutor: coaching
+      ? isTutor || refundable
+        ? "The session goes back into their programme."
+        : "Cancelled inside the 12-hour window, so it counts as one of their sessions."
+      : isTutor
       ? "You cancelled this one, so it isn't paid."
       : refundable
         ? `Cancelled more than ${FREE_CANCELLATION_HOURS} hours ahead, so this lesson isn't paid.`
@@ -184,6 +194,19 @@ export async function POST(request: Request) {
 
   // Free the tutor's Google Calendar too. Never throws.
   await pushBooking(booking.id);
+
+  // A coaching session was paid for with the programme: nothing to refund.
+  // Getting the session back is automatic, because the programme's allowance
+  // counts only sessions that weren't cancelled in time.
+  if (coaching) {
+    return NextResponse.json({
+      cancelled: true,
+      refunded: refundable,
+      message: refundable
+        ? "Cancelled. The session is back in your programme."
+        : `Cancelled. This was inside the ${FREE_CANCELLATION_HOURS}-hour window, so it counts as a session.`,
+    });
+  }
 
   if (!refundable) {
     return NextResponse.json({

@@ -53,7 +53,17 @@ export interface TutorAvailability {
  */
 export async function getBookableSlots(
   tutorId: string,
-  opts: { durations?: number[]; now?: Date; freshGoogle?: boolean } = {}
+  opts: {
+    durations?: number[];
+    now?: Date;
+    freshGoogle?: boolean;
+    /**
+     * Coaching: the coach is booked by their own enrolled students, so a
+     * public marketplace listing is not required. Their weekly hours, time off
+     * and existing bookings still apply exactly as for Live Lessons.
+     */
+    ignoreListing?: boolean;
+  } = {}
 ): Promise<TutorAvailability> {
   const db = serviceClient();
   const now = opts.now ?? new Date();
@@ -68,7 +78,7 @@ export async function getBookableSlots(
     // ignored on purpose
   }
 
-  const [{ data: profile }, { data: rules }, { data: blackouts }, { data: booked }] =
+  const [{ data: profile }, { data: rules }, { data: blackouts }, { data: booked }, { data: me }] =
     await Promise.all([
       db
         .from("tutor_public_profiles")
@@ -90,14 +100,18 @@ export async function getBookableSlots(
         .eq("tutor_id", tutorId)
         .in("status", ["pending_payment", "confirmed", "completed"])
         .gte("ends_at", now.toISOString()),
+      db.from("users").select("timezone").eq("id", tutorId).maybeSingle(),
     ]);
 
   const bookable =
-    profile?.approval_status === "approved" &&
-    profile?.is_public &&
-    profile?.accepts_bookings;
+    opts.ignoreListing ||
+    (profile?.approval_status === "approved" &&
+      profile?.is_public &&
+      profile?.accepts_bookings);
 
-  const timezone = safeTimezone(profile?.timezone);
+  // Same fallback as the availability editor, so the hours the coach sees
+  // there are the hours students are offered.
+  const timezone = safeTimezone(profile?.timezone || me?.timezone);
   if (!bookable || !rules || rules.length === 0) {
     return { tutorId, timezone, slots: [] };
   }
@@ -150,12 +164,14 @@ export async function isSlotStillBookable(
   tutorId: string,
   startIso: string,
   durationMinutes: number,
-  now = new Date()
+  now = new Date(),
+  opts: { ignoreListing?: boolean; allowedDurations?: number[] } = {}
 ): Promise<boolean> {
-  if (!BOOKING_DURATIONS.includes(durationMinutes)) return false;
+  if (!(opts.allowedDurations ?? BOOKING_DURATIONS).includes(durationMinutes)) return false;
   const { slots } = await getBookableSlots(tutorId, {
     durations: [durationMinutes],
     now,
+    ignoreListing: opts.ignoreListing,
     // Money is about to change hands: check Google now, not a cached answer.
     freshGoogle: true,
   });
